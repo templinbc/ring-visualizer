@@ -1,1415 +1,1399 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
-<head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2685.7">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
-  </style>
-</head>
-<body>
-<p class="p1">&lt;!DOCTYPE html&gt;</p>
-<p class="p1">&lt;html lang="en"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;head&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;East-West Emerald Solitaire — 3D Band CAD Visualizer&lt;/title&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/@babel/standalone/babel.min.js"&gt;&lt;/script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="importmap"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>{</p>
-<p class="p1"><span class="Apple-converted-space">        </span>"imports": {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>"react": "https://esm.sh/react@18.3.1",</p>
-<p class="p1"><span class="Apple-converted-space">          </span>"react-dom/client": "https://esm.sh/react-dom@18.3.1/client",</p>
-<p class="p1"><span class="Apple-converted-space">          </span>"three": "https://esm.sh/three@0.169.0",</p>
-<p class="p1"><span class="Apple-converted-space">          </span>"lucide-react": "https://esm.sh/lucide-react@0.454.0?deps=react@18.3.1"</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>html,</p>
-<p class="p1"><span class="Apple-converted-space">      </span>body,</p>
-<p class="p1"><span class="Apple-converted-space">      </span>#root {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>margin: 0;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>padding: 0;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>width: 100%;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>height: 100%;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>background: #f5f5f3;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>overflow: hidden;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/head&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;body&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="root"&gt;&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="text/babel" data-type="module"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';</p>
-<p class="p1"><span class="Apple-converted-space">      </span>import { createRoot } from 'react-dom/client';</p>
-<p class="p1"><span class="Apple-converted-space">      </span>import * as THREE from 'three';</p>
-<p class="p1"><span class="Apple-converted-space">      </span>import {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>RotateCcw,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>Eye,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>Scissors,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>Sparkles,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>Compass,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>Ruler,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>ZoomIn,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>ZoomOut,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>Maximize2,</p>
-<p class="p1"><span class="Apple-converted-space">      </span>} from 'lucide-react';</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>class VisualizerErrorBoundary extends React.Component {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>constructor(props) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>super(props);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>this.state = { hasError: false, message: '' };</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>static getDerivedStateFromError(error) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>hasError: true,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>message:</p>
-<p class="p1"><span class="Apple-converted-space">              </span>error instanceof Error</p>
-<p class="p1"><span class="Apple-converted-space">                </span>? error.message</p>
-<p class="p1"><span class="Apple-converted-space">                </span>: 'An unexpected error occurred in the 3D visualizer.',</p>
-<p class="p1"><span class="Apple-converted-space">          </span>};</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>render() {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (this.state.hasError) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>return (</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="flex h-full w-full items-center justify-center bg-[#F5F5F3] p-6 text-stone-900"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-xs"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;h2 className="text-base font-semibold text-red-700"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>Visualizer Recovery Needed</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;p className="mt-1.5 text-xs text-stone-600"&gt;{this.state.message}&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>onClick={() =&gt; this.setState({ hasError: false, message: '' })}</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 cursor-pointer"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;RotateCcw className="h-3.5 w-3.5" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>Reload Visualizer</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return this.props.children;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function createEmeraldStepFacetTexture() {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const canvas = document.createElement('canvas');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>canvas.width = 1024;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>canvas.height = 680;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const ctx = canvas.getContext('2d');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if (!ctx) return null;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>grad.addColorStop(0.0, '#eef4fa');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>grad.addColorStop(0.25, '#ffffff');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>grad.addColorStop(0.5, '#dce8f5');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>grad.addColorStop(0.75, '#ffffff');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>grad.addColorStop(1.0, '#e8eff7');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>ctx.fillStyle = grad;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>ctx.fillRect(0, 0, canvas.width, canvas.height);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const w = canvas.width;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const h = canvas.height;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const chamfer = 96;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const terraceCount = 6;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let i = 0; i &lt; terraceCount; i++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const t = i / terraceCount;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const insetX = 24 + t * 210;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const insetY = 20 + t * 140;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const c = Math.max(24, chamfer * (1 - t * 0.55));</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>const x0 = insetX;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const y0 = insetY;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const x1 = w - insetX;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const y1 = h - insetY;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.fillStyle =</p>
-<p class="p1"><span class="Apple-converted-space">            </span>i % 2 === 0 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(194, 214, 236, 0.24)';</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.beginPath();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.moveTo(x0 + c, y0);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x1 - c, y0);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x1, y0 + c);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x1, y1 - c);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x1 - c, y1);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x0 + c, y1);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x0, y1 - c);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(x0, y0 + c);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.closePath();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.fill();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#9fb6cf';</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineWidth = 3.5;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.stroke();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const corners = [</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ px: 0, py: 0, ix: 234, iy: 160 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ px: w, py: 0, ix: w - 234, iy: 160 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ px: w, py: h, ix: w - 234, iy: h - 160 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ px: 0, py: h, ix: 234, iy: h - 160 },</p>
-<p class="p1"><span class="Apple-converted-space">        </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>corners.forEach((cn, idx) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.fillStyle =</p>
-<p class="p1"><span class="Apple-converted-space">            </span>idx % 2 === 0 ? 'rgba(210, 226, 244, 0.38)' : 'rgba(255, 255, 255, 0.45)';</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.beginPath();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.moveTo(cn.px, cn.py);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(cn.ix, cn.py + (cn.py === 0 ? 120 : -120));</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineTo(cn.ix, cn.iy);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.closePath();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.fill();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.strokeStyle = '#c5d7ea';</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.lineWidth = 2.5;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ctx.stroke();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const tex = new THREE.CanvasTexture(canvas);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>tex.colorSpace = THREE.SRGBColorSpace;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>tex.needsUpdate = true;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return tex;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function buildTrueDomedBandShape(widthMm, thicknessMm, domeArchScale = 1.02) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const halfW = Math.max(0.45, widthMm / 2);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const h = Math.max(0.55, thicknessMm);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const arch = Math.min(1.2, Math.max(0.65, domeArchScale));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const ease = Math.min(0.085, halfW * 0.075, h * 0.065);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const domePeakY = h * (0.95 + 0.14 * arch);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const controlBulgeX = halfW * (1.02 + 0.05 * arch);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const controlArchY = domePeakY * 0.96;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const shape = new THREE.Shape();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shape.moveTo(-halfW + ease, 0);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shape.lineTo(halfW - ease, 0);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shape.quadraticCurveTo(halfW, 0, halfW, ease * 1.15);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shape.bezierCurveTo(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>controlBulgeX,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>h * 0.5,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>halfW * 0.58,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>controlArchY,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>0,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>domePeakY</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shape.bezierCurveTo(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>-halfW * 0.58,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>controlArchY,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>-controlBulgeX,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>h * 0.5,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>-halfW,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>ease * 1.15</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shape.quadraticCurveTo(-halfW, 0, -halfW + ease, 0);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>return shape;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function getBandWidthAtFraction(</p>
-<p class="p1"><span class="Apple-converted-space">        </span>distFromTopFraction,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shoulderWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>bottomWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>taperStartFraction</p>
-<p class="p1"><span class="Apple-converted-space">      </span>) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if (distFromTopFraction &lt;= taperStartFraction) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return shoulderWidthMm;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const span = Math.max(0.001, 1 - taperStartFraction);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const rawT = Math.min(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>1,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>Math.max(0, (distFromTopFraction - taperStartFraction) / span)</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const smoothT = rawT * rawT * (3 - 2 * rawT);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return THREE.MathUtils.lerp(shoulderWidthMm, bottomWidthMm, smoothT);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function sampleBandPoint3D({</p>
-<p class="p1"><span class="Apple-converted-space">        </span>uFrac,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>vFrac = 0.5,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>innerRadiusMm = 8.45,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shoulderWidthMm = 2.2,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>bottomWidthMm = 1.9,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>taperStartFraction = 0.75,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>thicknessMm = 1.36,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>domeArchScale = 1.02,</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const scale = 0.1;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const rCenter = innerRadiusMm * scale;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const theta = uFrac * Math.PI * 2;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const distFromTop =</p>
-<p class="p1"><span class="Apple-converted-space">          </span>Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const currentWidth = getBandWidthAtFraction(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>distFromTop,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>shoulderWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>bottomWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>taperStartFraction</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const profileShape = buildTrueDomedBandShape(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>currentWidth,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>thicknessMm,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>domeArchScale</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const pts = profileShape.getSpacedPoints(56);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const idx = Math.min(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>pts.length - 1,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>Math.max(0, Math.round(vFrac * (pts.length - 1)))</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const p = pts[idx];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const radiusAtPoint = rCenter + p.y * scale;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return new THREE.Vector3(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>radiusAtPoint * Math.sin(theta),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>radiusAtPoint * Math.cos(theta),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>p.x * scale</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function buildTaperedDomedBandGeometry({</p>
-<p class="p1"><span class="Apple-converted-space">        </span>innerRadiusMm = 8.45,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>shoulderWidthMm = 2.2,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>bottomWidthMm = 1.9,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>taperStartFraction = 0.75,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>thicknessMm = 1.36,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>domeArchScale = 1.02,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>radialSegments = 200,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>profileSegments = 56,</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const positions = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const uvs = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const indices = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const scale = 0.1;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const rCenter = innerRadiusMm * scale;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let i = 0; i &lt;= radialSegments; i++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const uFrac = i / radialSegments;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const theta = uFrac * Math.PI * 2;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const distFromTop =</p>
-<p class="p1"><span class="Apple-converted-space">            </span>Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>const currentWidth = getBandWidthAtFraction(</p>
-<p class="p1"><span class="Apple-converted-space">            </span>distFromTop,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>shoulderWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>bottomWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>taperStartFraction</p>
-<p class="p1"><span class="Apple-converted-space">          </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>const profileShape = buildTrueDomedBandShape(</p>
-<p class="p1"><span class="Apple-converted-space">            </span>currentWidth,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>thicknessMm,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domeArchScale</p>
-<p class="p1"><span class="Apple-converted-space">          </span>);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const pts = profileShape.getSpacedPoints(profileSegments);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>const sinT = Math.sin(theta);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const cosT = Math.cos(theta);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>for (let j = 0; j &lt; pts.length; j++) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const p = pts[j];</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const radiusAtPoint = rCenter + p.y * scale;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const x = radiusAtPoint * sinT;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const y = radiusAtPoint * cosT;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const z = p.x * scale;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>positions.push(x, y, z);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>uvs.push(uFrac, j / Math.max(1, pts.length - 1));</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const stride = profileSegments + 1;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let i = 0; i &lt; radialSegments; i++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>for (let j = 0; j &lt; profileSegments; j++) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const a = i * stride + j;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const b = (i + 1) * stride + j;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const c = (i + 1) * stride + (j + 1);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const d = i * stride + (j + 1);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>indices.push(a, b, d);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>indices.push(b, c, d);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const geom = new THREE.BufferGeometry();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.setIndex(indices);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.computeVertexNormals();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return geom;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function buildEmeraldCutStoneGeometry(length = 1.38, width = 0.92, height = 0.44) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const halfL = length / 2;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const halfW = width / 2;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const chamfer = Math.min(halfL, halfW) * 0.25;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const makeOctagon = (sx, sy) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const lx = halfL * sx;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const ly = halfW * sy;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const ch = chamfer * Math.min(sx, sy);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const s = new THREE.Shape();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.moveTo(-lx + ch, -ly);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(lx - ch, -ly);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(lx, -ly + ch);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(lx, ly - ch);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(lx - ch, ly);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(-lx + ch, ly);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(-lx, ly - ch);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.lineTo(-lx, -ly + ch);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>s.closePath();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return s;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const levels = [</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ y: -height * 0.5, scaleX: 0.44, scaleY: 0.44 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ y: -height * 0.26, scaleX: 0.78, scaleY: 0.78 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ y: -height * 0.04, scaleX: 1.0, scaleY: 1.0 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ y: height * 0.14, scaleX: 0.9, scaleY: 0.89 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ y: height * 0.3, scaleX: 0.78, scaleY: 0.76 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ y: height * 0.44, scaleX: 0.67, scaleY: 0.64 },</p>
-<p class="p1"><span class="Apple-converted-space">        </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const allPos = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const allUvs = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const allIndices = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>let vertexOffset = 0;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const ringPoints = levels.map((lvl) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const shape = makeOctagon(lvl.scaleX, lvl.scaleY);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const pts = shape.getSpacedPoints(64);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (</p>
-<p class="p1"><span class="Apple-converted-space">            </span>pts.length &gt; 1 &amp;&amp;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>pts[0].distanceToSquared(pts[pts.length - 1]) &lt; 1e-8</p>
-<p class="p1"><span class="Apple-converted-space">          </span>) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>pts.pop();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return { y: lvl.y, pts };</p>
-<p class="p1"><span class="Apple-converted-space">        </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const nPts = ringPoints[0].pts.length;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let l = 0; l &lt; ringPoints.length; l++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const { y, pts } = ringPoints[l];</p>
-<p class="p1"><span class="Apple-converted-space">          </span>for (let p = 0; p &lt; nPts; p++) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const pt = pts[p];</p>
-<p class="p1"><span class="Apple-converted-space">            </span>allPos.push(pt.x, y, pt.y);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>allUvs.push(p / nPts, l / (ringPoints.length - 1));</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let l = 0; l &lt; ringPoints.length - 1; l++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const rowA = vertexOffset + l * nPts;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const rowB = vertexOffset + (l + 1) * nPts;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>for (let p = 0; p &lt; nPts; p++) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const pNext = (p + 1) % nPts;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const a = rowA + p;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const b = rowA + pNext;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const c = rowB + pNext;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const d = rowB + p;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>allIndices.push(a, c, b);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>allIndices.push(a, d, c);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const topCenterIdx = allPos.length / 3;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const topLvl = ringPoints[ringPoints.length - 1];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>allPos.push(0, topLvl.y, 0);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>allUvs.push(0.5, 1);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const topRow = vertexOffset + (ringPoints.length - 1) * nPts;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let p = 0; p &lt; nPts; p++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const pNext = (p + 1) % nPts;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>allIndices.push(topCenterIdx, topRow + p, topRow + pNext);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const botCenterIdx = allPos.length / 3;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const botLvl = ringPoints[0];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>allPos.push(0, botLvl.y, 0);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>allUvs.push(0.5, 0);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const botRow = vertexOffset;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let p = 0; p &lt; nPts; p++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const pNext = (p + 1) % nPts;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>allIndices.push(botCenterIdx, botRow + pNext, botRow + p);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const geom = new THREE.BufferGeometry();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.setAttribute('uv', new THREE.Float32BufferAttribute(allUvs, 2));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.setIndex(allIndices);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.computeVertexNormals();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return geom;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function buildClawProngGeometry(cornerX, cornerZ) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const signX = cornerX &gt;= 0 ? 1 : -1;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const signZ = cornerZ &gt;= 0 ? 1 : -1;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const p0 = new THREE.Vector3(cornerX * 1.03, -0.06, cornerZ * 1.03);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const p1 = new THREE.Vector3(cornerX * 1.01, 0.11, cornerZ * 1.01);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const p2 = new THREE.Vector3(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>cornerX - signX * 0.035,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>0.22,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>cornerZ - signZ * 0.035</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const p3 = new THREE.Vector3(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>cornerX - signX * 0.085,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>0.205,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>cornerZ - signZ * 0.075</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const geom = new THREE.TubeGeometry(curve, 24, 0.033, 14, false);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const pos = geom.attributes.position;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const v = new THREE.Vector3();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const cPt = new THREE.Vector3();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>for (let i = 0; i &lt; pos.count; i++) {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const t = Math.min(1, Math.max(0, Math.floor(i / 15) / 24));</p>
-<p class="p1"><span class="Apple-converted-space">          </span>curve.getPointAt(t, cPt);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>v.fromBufferAttribute(pos, i).sub(cPt);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const taperScale = THREE.MathUtils.lerp(1.12, 0.48, Math.pow(t, 1.35));</p>
-<p class="p1"><span class="Apple-converted-space">          </span>v.multiplyScalar(taperScale).add(cPt);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>pos.setXYZ(i, v.x, v.y, v.z);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>pos.needsUpdate = true;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>geom.computeVertexNormals();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return geom;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function buildBasketGalleryGeometry(length = 1.36, width = 0.9) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const halfL = length / 2;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const halfW = width / 2;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const chamfer = Math.min(halfL, halfW) * 0.25;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const outerPts = [</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(-halfL + chamfer, 0, -halfW),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(halfL - chamfer, 0, -halfW),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(halfL, 0, -halfW + chamfer),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(halfL, 0, halfW - chamfer),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(halfL - chamfer, 0, halfW),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(-halfL + chamfer, 0, halfW),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(-halfL, 0, halfW - chamfer),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>new THREE.Vector3(-halfL, 0, -halfW + chamfer),</p>
-<p class="p1"><span class="Apple-converted-space">        </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const closedCurve = new THREE.CatmullRomCurve3(outerPts, true, 'catmullrom', 0.15);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const railGeo = new THREE.TubeGeometry(closedCurve, 120, 0.026, 12, true);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>railGeo.scale(1, 1.45, 1);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>railGeo.computeVertexNormals();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return railGeo;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function createBrightCadStudioEnvironment(renderer) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const pmremGenerator = new THREE.PMREMGenerator(renderer);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>pmremGenerator.compileEquirectangularShader();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const envScene = new THREE.Scene();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>envScene.background = new THREE.Color(0xf5f7fa);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const materials = [];</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const panelGeo = new THREE.PlaneGeometry(20, 20);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const panels = [</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ pos: [0, 14, 0], rot: [Math.PI / 2, 0, 0], color: 0xffffff },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ pos: [0, -12, 0], rot: [-Math.PI / 2, 0, 0], color: 0xeef2f6 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ pos: [-14, 4, 6], look: [0, 0, 0], color: 0xf7f9fc },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ pos: [14, 4, 6], look: [0, 0, 0], color: 0xffffff },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ pos: [0, 5, -14], look: [0, 0, 0], color: 0xf2f5f9 },</p>
-<p class="p1"><span class="Apple-converted-space">          </span>{ pos: [0, 3, 14], look: [0, 0, 0], color: 0xfafbfd },</p>
-<p class="p1"><span class="Apple-converted-space">        </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>panels.forEach((cfg) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const mat = new THREE.MeshBasicMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">            </span>color: cfg.color,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>side: THREE.DoubleSide,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>});</p>
-<p class="p1"><span class="Apple-converted-space">          </span>materials.push(mat);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const mesh = new THREE.Mesh(panelGeo, mat);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>mesh.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (cfg.rot) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>mesh.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>} else if (cfg.look) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>mesh.lookAt(cfg.look[0], cfg.look[1], cfg.look[2]);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">          </span>envScene.add(mesh);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const rt = pmremGenerator.fromScene(envScene, 0.03);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>panelGeo.dispose();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>materials.forEach((m) =&gt; m.dispose());</p>
-<p class="p1"><span class="Apple-converted-space">        </span>pmremGenerator.dispose();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return rt.texture;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>const MIN_ZOOM_RADIUS = 1.65;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const MAX_ZOOM_RADIUS = 7.5;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>const DEFAULT_RADIUS = 3.45;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>const CAMERA_PRESETS = {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>'3/4': {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>label: '3/4 View',</p>
-<p class="p1"><span class="Apple-converted-space">          </span>position: [2.15, 1.42, 2.8],</p>
-<p class="p1"><span class="Apple-converted-space">          </span>target: [0, 0.12, 0],</p>
-<p class="p1"><span class="Apple-converted-space">        </span>},</p>
-<p class="p1"><span class="Apple-converted-space">        </span>top: {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>label: 'Top-Down',</p>
-<p class="p1"><span class="Apple-converted-space">          </span>position: [0.01, 3.65, 0.42],</p>
-<p class="p1"><span class="Apple-converted-space">          </span>target: [0, 0.22, 0],</p>
-<p class="p1"><span class="Apple-converted-space">        </span>},</p>
-<p class="p1"><span class="Apple-converted-space">        </span>profile: {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>label: 'Profile',</p>
-<p class="p1"><span class="Apple-converted-space">          </span>position: [3.2, 0.04, 0.02],</p>
-<p class="p1"><span class="Apple-converted-space">          </span>target: [0, -0.04, 0],</p>
-<p class="p1"><span class="Apple-converted-space">        </span>},</p>
-<p class="p1"><span class="Apple-converted-space">      </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>const CROSS_SECTION_CAMERA = {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>position: [2.75, 0.16, 0.45],</p>
-<p class="p1"><span class="Apple-converted-space">        </span>target: [0, -0.06, 0],</p>
-<p class="p1"><span class="Apple-converted-space">      </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function getTouchDistance(touches) {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>if (!touches || touches.length &lt; 2) return null;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const dx = touches[0].clientX - touches[1].clientX;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const dy = touches[0].clientY - touches[1].clientY;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>return Math.hypot(dx, dy);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>function RingVisualizerContent() {</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const containerRef = useRef(null);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const stageWrapperRef = useRef(null);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const rendererRef = useRef(null);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const cameraRef = useRef(null);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const envTexRef = useRef(null);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const cutCapGroupRef = useRef(null);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const markerNodesRef = useRef({});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const orbitRef = useRef({</p>
-<p class="p1"><span class="Apple-converted-space">          </span>isDragging: false,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>prevX: 0,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>prevY: 0,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>pinchDistance: null,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>spherical: new THREE.Spherical(DEFAULT_RADIUS, Math.PI * 0.39, Math.PI * 0.22),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>target: new THREE.Vector3(0, 0.12, 0),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>desiredSpherical: null,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>desiredTarget: null,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>spinRemaining: 0,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const shoulderWidthMm = 2.2;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const bottomWidthMm = 1.9;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const taperStartFraction = 0.75;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const bandThicknessMm = 1.36;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const domeArchScale = 1.02;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const [activeView, setActiveView] = useState('3/4');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const [crossSectionCut, setCrossSectionCut] = useState(false);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const [addMeasurements, setAddMeasurements] = useState(false);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const [zoomPercent, setZoomPercent] = useState(100);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const [webglError, setWebglError] = useState(null);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const crossSectionCutRef = useRef(false);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const addMeasurementsRef = useRef(false);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>crossSectionCutRef.current = crossSectionCut;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>addMeasurementsRef.current = addMeasurements;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const syncZoomIndicator = useCallback((radius) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const clamped = THREE.MathUtils.clamp(radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const pct = Math.round((DEFAULT_RADIUS / clamped) * 100);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>setZoomPercent(pct);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, []);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const ringAnchorPoints = useMemo(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const bandSpec = {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>innerRadiusMm: 8.45,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>shoulderWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>bottomWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>taperStartFraction,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>thicknessMm: bandThicknessMm,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domeArchScale,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>return {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>shoulderAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.14, vFrac: 0.5 }),</p>
-<p class="p1"><span class="Apple-converted-space">            </span>taperAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.86, vFrac: 0.5 }),</p>
-<p class="p1"><span class="Apple-converted-space">            </span>flatInnerAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.0 }),</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domeOuterAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.5 }),</p>
-<p class="p1"><span class="Apple-converted-space">          </span>};</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [shoulderWidthMm, bottomWidthMm, taperStartFraction, bandThicknessMm, domeArchScale]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const bandGeometry = useMemo(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>try {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>return buildTaperedDomedBandGeometry({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>innerRadiusMm: 8.45,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>shoulderWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>bottomWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>taperStartFraction,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>thicknessMm: bandThicknessMm,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>domeArchScale,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>radialSegments: 200,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>profileSegments: 56,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">          </span>} catch {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>return new THREE.TorusGeometry(0.845, 0.075, 24, 96);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [</p>
-<p class="p1"><span class="Apple-converted-space">          </span>shoulderWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>bottomWidthMm,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>taperStartFraction,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>bandThicknessMm,</p>
-<p class="p1"><span class="Apple-converted-space">          </span>domeArchScale,</p>
-<p class="p1"><span class="Apple-converted-space">        </span>]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>useEffect(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>bandGeometry.dispose();</p>
-<p class="p1"><span class="Apple-converted-space">          </span>};</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [bandGeometry]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const crossSectionCapGeometries = useMemo(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>try {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const scale = 0.1;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const rCenter = 8.45 * scale;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const caps = [];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const sections = [</p>
-<p class="p1"><span class="Apple-converted-space">              </span>{ widthMm: shoulderWidthMm, signY: 1 },</p>
-<p class="p1"><span class="Apple-converted-space">              </span>{ widthMm: bottomWidthMm, signY: -1 },</p>
-<p class="p1"><span class="Apple-converted-space">            </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>sections.forEach(({ widthMm, signY }) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const dShape = buildTrueDomedBandShape(</p>
-<p class="p1"><span class="Apple-converted-space">                </span>widthMm,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>bandThicknessMm,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>domeArchScale</p>
-<p class="p1"><span class="Apple-converted-space">              </span>);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const pts = dShape.getSpacedPoints(56);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>const capShape = new THREE.Shape();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>pts.forEach((p, idx) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const zCoord = p.x * scale * signY;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const yCoord = (rCenter + p.y * scale) * signY;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (idx === 0) {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>capShape.moveTo(zCoord, yCoord);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>capShape.lineTo(zCoord, yCoord);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}</p>
-<p class="p1"><span class="Apple-converted-space">              </span>});</p>
-<p class="p1"><span class="Apple-converted-space">              </span>capShape.closePath();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>const capGeo = new THREE.ShapeGeometry(capShape);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>capGeo.rotateY(Math.PI / 2);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>caps.push(capGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>return caps;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>} catch {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>return [];</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [shoulderWidthMm, bottomWidthMm, bandThicknessMm, domeArchScale]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>useEffect(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>return () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>crossSectionCapGeometries.forEach((g) =&gt; g.dispose());</p>
-<p class="p1"><span class="Apple-converted-space">          </span>};</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [crossSectionCapGeometries]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>useEffect(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const renderer = rendererRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const capGroup = cutCapGroupRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (!renderer) return;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>renderer.localClippingEnabled = crossSectionCut;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (capGroup) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>capGroup.visible = crossSectionCut;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [crossSectionCut]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const animateCameraTo = useCallback((posArr, targetArr, spinAngle = 0) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const targetVec = new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const offset = new THREE.Vector3(posArr[0], posArr[1], posArr[2]).sub(</p>
-<p class="p1"><span class="Apple-converted-space">            </span>targetVec</p>
-<p class="p1"><span class="Apple-converted-space">          </span>);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const sph = new THREE.Spherical().setFromVector3(offset);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>sph.phi = THREE.MathUtils.clamp(sph.phi, 0.14, Math.PI - 0.14);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>sph.radius = THREE.MathUtils.clamp(sph.radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>orbitRef.current.desiredSpherical = sph;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>orbitRef.current.desiredTarget = targetVec;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>orbitRef.current.spinRemaining = spinAngle;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, []);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const applyZoomStep = useCallback(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>(factor) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const state = orbitRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const baseRadius = state.desiredSpherical</p>
-<p class="p1"><span class="Apple-converted-space">              </span>? state.desiredSpherical.radius</p>
-<p class="p1"><span class="Apple-converted-space">              </span>: state.spherical.radius;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const nextRadius = THREE.MathUtils.clamp(</p>
-<p class="p1"><span class="Apple-converted-space">              </span>baseRadius * factor,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>MIN_ZOOM_RADIUS,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>MAX_ZOOM_RADIUS</p>
-<p class="p1"><span class="Apple-converted-space">            </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (state.desiredSpherical) {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>state.desiredSpherical.radius = nextRadius;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>state.spherical.radius = nextRadius;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>syncZoomIndicator(nextRadius);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>},</p>
-<p class="p1"><span class="Apple-converted-space">          </span>[syncZoomIndicator]</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const handleResetZoom = useCallback(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const state = orbitRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (state.desiredSpherical) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>state.desiredSpherical.radius = DEFAULT_RADIUS;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>state.spherical.radius = DEFAULT_RADIUS;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">          </span>syncZoomIndicator(DEFAULT_RADIUS);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [syncZoomIndicator]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const handleSelectView = useCallback(</p>
-<p class="p1"><span class="Apple-converted-space">          </span>(viewKey) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (viewKey === 'cross-section') {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>setActiveView('cross-section');</p>
-<p class="p1"><span class="Apple-converted-space">              </span>setCrossSectionCut(true);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>animateCameraTo(</p>
-<p class="p1"><span class="Apple-converted-space">                </span>CROSS_SECTION_CAMERA.position,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>CROSS_SECTION_CAMERA.target,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>0</p>
-<p class="p1"><span class="Apple-converted-space">              </span>);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>return;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const preset = CAMERA_PRESETS[viewKey];</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (!preset) return;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>setActiveView(viewKey);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>setCrossSectionCut(false);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>animateCameraTo(</p>
-<p class="p1"><span class="Apple-converted-space">              </span>preset.position,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>preset.target,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>viewKey === 'profile' ? Math.PI * 2 : 0</p>
-<p class="p1"><span class="Apple-converted-space">            </span>);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>},</p>
-<p class="p1"><span class="Apple-converted-space">          </span>[animateCameraTo]</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>const handleFullscreen = useCallback(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const el = stageWrapperRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (!el) return;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (document.fullscreenElement) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.exitFullscreen?.().catch(() =&gt; {});</p>
-<p class="p1"><span class="Apple-converted-space">          </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>el.requestFullscreen?.().catch(() =&gt; {});</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, []);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>useEffect(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const container = containerRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>if (!container) return;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>let animationFrameId = null;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>let renderer = null;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>let contextLostHandler = null;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>let resizeObserver = null;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>let lastReportedZoom = -1;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>const disposableGeos = [];</p>
-<p class="p1"><span class="Apple-converted-space">          </span>const disposableMats = [];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">          </span>try {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const testCanvas = document.createElement('canvas');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const gl =</p>
-<p class="p1"><span class="Apple-converted-space">              </span>testCanvas.getContext('webgl2') ||</p>
-<p class="p1"><span class="Apple-converted-space">              </span>testCanvas.getContext('webgl') ||</p>
-<p class="p1"><span class="Apple-converted-space">              </span>testCanvas.getContext('experimental-webgl');</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (!gl) {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>setWebglError('WebGL is not supported or is disabled in this browser.');</p>
-<p class="p1"><span class="Apple-converted-space">              </span>return;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const width = Math.max(320, container.clientWidth || 800);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const height = Math.max(320, container.clientHeight || 540);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const scene = new THREE.Scene();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.background = new THREE.Color(0xf4f6f9);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>cameraRef.current = camera;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer = new THREE.WebGLRenderer({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>antialias: true,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>powerPreference: 'default',</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.setSize(width, height);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.toneMapping = THREE.ACESFilmicToneMapping;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.toneMappingExposure = 1.05;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.shadowMap.enabled = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.shadowMap.type = THREE.PCFSoftShadowMap;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.localClippingEnabled = crossSectionCutRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>rendererRef.current = renderer;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>contextLostHandler = (event) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>event.preventDefault();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>setWebglError(</p>
-<p class="p1"><span class="Apple-converted-space">                </span>'WebGL rendering context was interrupted. Click Reset to restore the 3D view.'</p>
-<p class="p1"><span class="Apple-converted-space">              </span>);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p1"><span class="Apple-converted-space">            </span>renderer.domElement.addEventListener(</p>
-<p class="p1"><span class="Apple-converted-space">              </span>'webglcontextlost',</p>
-<p class="p1"><span class="Apple-converted-space">              </span>contextLostHandler,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>false</p>
-<p class="p1"><span class="Apple-converted-space">            </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>while (container.firstChild) {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>container.removeChild(container.firstChild);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>container.appendChild(renderer.domElement);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const envTex = createBrightCadStudioEnvironment(renderer);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>envTexRef.current = envTex;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.environment = envTex;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const stepFacetTex = createEmeraldStepFacetTexture();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.add(ambientLight);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const keyLight = new THREE.DirectionalLight(0xffffff, 1.95);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.position.set(4.0, 6.4, 5.0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.mapSize.width = 1024;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.mapSize.height = 1024;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.camera.near = 1;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.camera.far = 18;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const bound = 2.6;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.camera.left = -bound;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.camera.right = bound;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.camera.top = bound;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.camera.bottom = -bound;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>keyLight.shadow.bias = -0.0005;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.add(keyLight);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const fillLight = new THREE.DirectionalLight(0xeef5ff, 1.05);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>fillLight.position.set(-4.5, 2.8, 3.0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.add(fillLight);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const rimLight = new THREE.DirectionalLight(0xfff1c6, 0.85);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>rimLight.position.set(0, -2.5, -4.2);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.add(rimLight);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const ringAssembly = new THREE.Group();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>ringAssembly.name = 'CustomEngagementRing';</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.add(ringAssembly);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const goldBandMat = new THREE.MeshStandardMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>color: 0xe6b832,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>metalness: 0.9,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>roughness: 0.19,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>envMapIntensity: 1.35,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>clippingPlanes: [clipPlane],</p>
-<p class="p1"><span class="Apple-converted-space">              </span>clipShadows: true,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>side: THREE.DoubleSide,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableMats.push(goldBandMat);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const bandMesh = new THREE.Mesh(bandGeometry, goldBandMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>bandMesh.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>bandMesh.receiveShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>ringAssembly.add(bandMesh);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const cutCapMat = new THREE.MeshStandardMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>color: 0xcf8f13,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>metalness: 0.88,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>roughness: 0.24,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>envMapIntensity: 1.25,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>side: THREE.DoubleSide,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableMats.push(cutCapMat);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const cutCapGroup = new THREE.Group();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>cutCapGroup.visible = crossSectionCutRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>cutCapGroupRef.current = cutCapGroup;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>crossSectionCapGeometries.forEach((capGeo) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const capMesh = new THREE.Mesh(capGeo, cutCapMat);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>cutCapGroup.add(capMesh);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>ringAssembly.add(cutCapGroup);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const whiteMetalMat = new THREE.MeshStandardMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>color: 0xf1f5f9,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>metalness: 0.93,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>roughness: 0.14,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>envMapIntensity: 1.55,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableMats.push(whiteMetalMat);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const headGroup = new THREE.Group();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>headGroup.position.set(0, 0.96, 0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>ringAssembly.add(headGroup);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const galleryGeo = buildBasketGalleryGeometry(1.36, 0.9);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableGeos.push(galleryGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const galleryMesh = new THREE.Mesh(galleryGeo, whiteMetalMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>galleryMesh.position.set(0, 0.13, 0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>galleryMesh.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>galleryMesh.receiveShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>headGroup.add(galleryMesh);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const collarGeo = new THREE.CylinderGeometry(0.16, 0.13, 0.12, 24);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableGeos.push(collarGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const collarMesh = new THREE.Mesh(collarGeo, whiteMetalMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>collarMesh.scale.set(2.3, 1.0, 1.55);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>collarMesh.position.set(0, 0.03, 0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>collarMesh.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>headGroup.add(collarMesh);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const shoulderStrutGeo = new THREE.CylinderGeometry(0.034, 0.052, 0.24, 16);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableGeos.push(shoulderStrutGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>[-0.52, 0.52].forEach((sx) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const strut = new THREE.Mesh(shoulderStrutGeo, goldBandMat);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>strut.position.set(sx, 0.04, 0);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>strut.rotation.z = sx &gt; 0 ? 0.26 : -0.26;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>strut.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>headGroup.add(strut);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const cornerL = 0.62;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const cornerW = 0.39;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const corners = [</p>
-<p class="p1"><span class="Apple-converted-space">              </span>[-cornerL, -cornerW],</p>
-<p class="p1"><span class="Apple-converted-space">              </span>[cornerL, -cornerW],</p>
-<p class="p1"><span class="Apple-converted-space">              </span>[-cornerL, cornerW],</p>
-<p class="p1"><span class="Apple-converted-space">              </span>[cornerL, cornerW],</p>
-<p class="p1"><span class="Apple-converted-space">            </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>corners.forEach(([cx, cz]) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const pGeo = buildClawProngGeometry(cx, cz);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>disposableGeos.push(pGeo);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const prongMesh = new THREE.Mesh(pGeo, whiteMetalMat);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>prongMesh.position.set(0, 0.12, 0);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>prongMesh.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>headGroup.add(prongMesh);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const diamondGeo = buildEmeraldCutStoneGeometry(1.38, 0.92, 0.44);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableGeos.push(diamondGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const diamondMat = new THREE.MeshPhysicalMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>color: 0xffffff,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>map: stepFacetTex,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>bumpMap: stepFacetTex,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>bumpScale: 0.015,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>metalness: 0.04,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>roughness: 0.03,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>transmission: 0.84,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>transparent: true,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>opacity: 0.97,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>ior: 2.417,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>thickness: 0.9,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>reflectivity: 1.0,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>clearcoat: 1.0,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>clearcoatRoughness: 0.02,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>envMapIntensity: 2.1,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableMats.push(diamondMat);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const diamondMesh = new THREE.Mesh(diamondGeo, diamondMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>diamondMesh.position.set(0, 0.27, 0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>diamondMesh.castShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>headGroup.add(diamondMesh);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const edgeGeo = new THREE.EdgesGeometry(diamondGeo, 18);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableGeos.push(edgeGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const edgeMat = new THREE.LineBasicMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>color: 0xffffff,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>transparent: true,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>opacity: 0.78,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableMats.push(edgeMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>edgeLines.position.set(0, 0.27, 0);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>headGroup.add(edgeLines);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const stageGeo = new THREE.CircleGeometry(6.5, 64);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableGeos.push(stageGeo);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const stageMat = new THREE.MeshStandardMaterial({</p>
-<p class="p1"><span class="Apple-converted-space">              </span>color: 0xf0f3f7,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>roughness: 0.9,</p>
-<p class="p1"><span class="Apple-converted-space">              </span>metalness: 0.02,</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>disposableMats.push(stageMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const stageMesh = new THREE.Mesh(stageGeo, stageMat);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>stageMesh.rotation.x = -Math.PI / 2;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>stageMesh.position.y = -1.16;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>stageMesh.receiveShadow = true;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>scene.add(stageMesh);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const handleResize = () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (!container || !renderer || !camera) return;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const w = Math.max(320, container.clientWidth || 800);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const h = Math.max(320, container.clientHeight || 540);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>camera.aspect = w / h;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>camera.updateProjectionMatrix();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>renderer.setSize(w, h);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>resizeObserver = new ResizeObserver(handleResize);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>resizeObserver.observe(container);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const domEl = renderer.domElement;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onPointerDown = (e) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.isDragging = true;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.prevX = e.clientX;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.prevY = e.clientY;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.desiredSpherical = null;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.desiredTarget = null;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.spinRemaining = 0;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onPointerMove = (e) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (!orbitRef.current.isDragging) return;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const dx = e.clientX - orbitRef.current.prevX;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const dy = e.clientY - orbitRef.current.prevY;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.prevX = e.clientX;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.prevY = e.clientY;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>const sph = orbitRef.current.spherical;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>sph.theta -= dx * 0.0075;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>sph.phi = THREE.MathUtils.clamp(</p>
-<p class="p1"><span class="Apple-converted-space">                </span>sph.phi - dy * 0.0075,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>0.14,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>Math.PI - 0.14</p>
-<p class="p1"><span class="Apple-converted-space">              </span>);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onPointerUp = () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.isDragging = false;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onWheel = (e) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>e.preventDefault();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const factor = e.deltaY &gt; 0 ? 1.08 : 0.92;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const sph = orbitRef.current.desiredSpherical || orbitRef.current.spherical;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>sph.radius = THREE.MathUtils.clamp(</p>
-<p class="p1"><span class="Apple-converted-space">                </span>sph.radius * factor,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>MIN_ZOOM_RADIUS,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>MAX_ZOOM_RADIUS</p>
-<p class="p1"><span class="Apple-converted-space">              </span>);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onTouchStart = (e) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (e.touches.length === 2) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>orbitRef.current.pinchDistance = getTouchDistance(e.touches);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onTouchMove = (e) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (e.touches.length === 2 &amp;&amp; orbitRef.current.pinchDistance) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const dist = getTouchDistance(e.touches);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (dist) {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>const scale = orbitRef.current.pinchDistance / dist;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>orbitRef.current.pinchDistance = dist;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>const sph =</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>orbitRef.current.desiredSpherical || orbitRef.current.spherical;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>sph.radius = THREE.MathUtils.clamp(</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>sph.radius * scale,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>MIN_ZOOM_RADIUS,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>MAX_ZOOM_RADIUS</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}</p>
-<p class="p1"><span class="Apple-converted-space">              </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const onTouchEnd = () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>orbitRef.current.pinchDistance = null;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>domEl.addEventListener('pointerdown', onPointerDown);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>window.addEventListener('pointermove', onPointerMove);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>window.addEventListener('pointerup', onPointerUp);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domEl.addEventListener('wheel', onWheel, { passive: false });</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domEl.addEventListener('touchstart', onTouchStart, { passive: true });</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domEl.addEventListener('touchmove', onTouchMove, { passive: true });</p>
-<p class="p1"><span class="Apple-converted-space">            </span>domEl.addEventListener('touchend', onTouchEnd);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const projectedVec = new THREE.Vector3();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const offsetVec = new THREE.Vector3();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const updateMeasurementOverlays = () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const show = addMeasurementsRef.current;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const w = domEl.clientWidth || width;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const h = domEl.clientHeight || height;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>const anchors = [</p>
-<p class="p1"><span class="Apple-converted-space">                </span>{ key: 'shoulder', pt: ringAnchorPoints.shoulderAnchor },</p>
-<p class="p1"><span class="Apple-converted-space">                </span>{ key: 'taper', pt: ringAnchorPoints.taperAnchor },</p>
-<p class="p1"><span class="Apple-converted-space">                </span>{ key: 'inner', pt: ringAnchorPoints.flatInnerAnchor },</p>
-<p class="p1"><span class="Apple-converted-space">                </span>{ key: 'dome', pt: ringAnchorPoints.domeOuterAnchor },</p>
-<p class="p1"><span class="Apple-converted-space">              </span>];</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>anchors.forEach(({ key, pt }) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const el = markerNodesRef.current[key];</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (!el) return;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (!show) {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>el.style.display = 'none';</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>return;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>projectedVec.copy(pt).project(camera);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const x = (projectedVec.x * 0.5 + 0.5) * w;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const y = (-projectedVec.y * 0.5 + 0.5) * h;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const visible = projectedVec.z &lt; 1;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>el.style.display = visible ? 'flex' : 'none';</p>
-<p class="p1"><span class="Apple-converted-space">                </span>el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const animate = () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>animationFrameId = requestAnimationFrame(animate);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>const state = orbitRef.current;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (state.desiredSpherical) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>state.spherical.radius = THREE.MathUtils.lerp(</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.spherical.radius,</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.desiredSpherical.radius,</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>0.12</p>
-<p class="p1"><span class="Apple-converted-space">                </span>);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>state.spherical.phi = THREE.MathUtils.lerp(</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.spherical.phi,</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.desiredSpherical.phi,</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>0.12</p>
-<p class="p1"><span class="Apple-converted-space">                </span>);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">                </span>let deltaTheta = state.desiredSpherical.theta - state.spherical.theta;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>deltaTheta = Math.atan2(Math.sin(deltaTheta), Math.cos(deltaTheta));</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (Math.abs(state.spinRemaining) &gt; 0.001) {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>const step = state.spinRemaining * 0.14;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.spherical.theta += step;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.spinRemaining -= step;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>state.spherical.theta += deltaTheta * 0.12;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}</p>
-<p class="p1"><span class="Apple-converted-space">              </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (state.desiredTarget) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>state.target.lerp(state.desiredTarget, 0.12);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>offsetVec.setFromSpherical(state.spherical);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>camera.position.copy(state.target).add(offsetVec);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>camera.lookAt(state.target);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>const pct = Math.round((DEFAULT_RADIUS / state.spherical.radius) * 100);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (pct !== lastReportedZoom) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>lastReportedZoom = pct;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>setZoomPercent(pct);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>updateMeasurementOverlays();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>renderer.render(scene, camera);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>animate();</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>return () =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (animationFrameId) cancelAnimationFrame(animationFrameId);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>resizeObserver?.disconnect();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>domEl.removeEventListener('pointerdown', onPointerDown);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>window.removeEventListener('pointermove', onPointerMove);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>window.removeEventListener('pointerup', onPointerUp);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>domEl.removeEventListener('wheel', onWheel);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>domEl.removeEventListener('touchstart', onTouchStart);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>domEl.removeEventListener('touchmove', onTouchMove);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>domEl.removeEventListener('touchend', onTouchEnd);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>if (contextLostHandler) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>domEl.removeEventListener('webglcontextlost', contextLostHandler);</p>
-<p class="p1"><span class="Apple-converted-space">              </span>}</p>
-<p class="p1"><span class="Apple-converted-space">              </span>stepFacetTex?.dispose();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>envTex?.dispose();</p>
-<p class="p1"><span class="Apple-converted-space">              </span>disposableGeos.forEach((g) =&gt; g.dispose());</p>
-<p class="p1"><span class="Apple-converted-space">              </span>disposableMats.forEach((m) =&gt; m.dispose());</p>
-<p class="p1"><span class="Apple-converted-space">              </span>renderer.dispose();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>};</p>
-<p class="p1"><span class="Apple-converted-space">          </span>} catch (err) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>setWebglError(</p>
-<p class="p1"><span class="Apple-converted-space">              </span>err instanceof Error ? err.message : 'Failed to initialize 3D WebGL scene.'</p>
-<p class="p1"><span class="Apple-converted-space">            </span>);</p>
-<p class="p1"><span class="Apple-converted-space">          </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}, [bandGeometry, crossSectionCapGeometries, ringAnchorPoints]);</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>return (</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;div</p>
-<p class="p1"><span class="Apple-converted-space">            </span>ref={stageWrapperRef}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>className="relative flex h-full w-full flex-col bg-[#F5F5F3] text-stone-900 select-none"</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;header className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white/90 px-3 py-2 backdrop-blur-xs"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="flex items-center gap-2"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;Sparkles className="h-4 w-4 text-amber-600" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;h1 className="text-xs sm:text-sm font-semibold tracking-tight text-stone-900"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>East-West Emerald Solitaire — 3D Band CAD Visualizer</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/h1&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="flex flex-wrap items-center gap-1"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>{Object.entries(CAMERA_PRESETS).map(([key, preset]) =&gt; (</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>key={key}</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>onClick={() =&gt; handleSelectView(key)}</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${</p>
-<p class="p1"><span class="Apple-converted-space">                      </span>activeView === key &amp;&amp; !crossSectionCut</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>? 'bg-stone-900 text-white'</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>: 'bg-stone-100 text-stone-700 hover:bg-stone-200'</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>}`}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;Eye className="h-3.5 w-3.5" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>{preset.label}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>))}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; handleSelectView('cross-section')}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>crossSectionCut</p>
-<p class="p1"><span class="Apple-converted-space">                      </span>? 'bg-amber-600 text-white'</p>
-<p class="p1"><span class="Apple-converted-space">                      </span>: 'bg-stone-100 text-stone-700 hover:bg-stone-200'</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>}`}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;Scissors className="h-3.5 w-3.5" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>Cross-Section</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; setAddMeasurements((prev) =&gt; !prev)}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>addMeasurements</p>
-<p class="p1"><span class="Apple-converted-space">                      </span>? 'bg-stone-900 text-white'</p>
-<p class="p1"><span class="Apple-converted-space">                      </span>: 'bg-stone-100 text-stone-700 hover:bg-stone-200'</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>}`}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;Ruler className="h-3.5 w-3.5" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>Specs</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/header&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;main className="relative flex-1 overflow-hidden"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>{webglError ? (</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="flex h-full items-center justify-center p-6"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div className="max-w-md rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-xs"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;Compass className="mx-auto h-6 w-6 text-amber-600" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p className="mt-2 text-sm font-medium text-stone-900"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                      </span>3D View Unavailable</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p className="mt-1 text-xs text-stone-600"&gt;{webglError}&lt;/p&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>) : (</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div ref={containerRef} className="h-full w-full" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>)}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div</p>
-<p class="p1"><span class="Apple-converted-space">                </span>ref={(el) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>markerNodesRef.current.shoulder = el;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>style={{ display: 'none' }}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>Shoulder: {shoulderWidthMm.toFixed(1)}mm</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div</p>
-<p class="p1"><span class="Apple-converted-space">                </span>ref={(el) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>markerNodesRef.current.taper = el;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>style={{ display: 'none' }}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>Taper @ 75% → {bottomWidthMm.toFixed(1)}mm</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div</p>
-<p class="p1"><span class="Apple-converted-space">                </span>ref={(el) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>markerNodesRef.current.inner = el;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>style={{ display: 'none' }}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>Flat Comfort Wall</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div</p>
-<p class="p1"><span class="Apple-converted-space">                </span>ref={(el) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>markerNodesRef.current.dome = el;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>style={{ display: 'none' }}</p>
-<p class="p1"><span class="Apple-converted-space">                </span>className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>Dome: {bandThicknessMm.toFixed(2)}mm</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="absolute right-3 bottom-3 z-20 flex items-center gap-1 rounded-xl border border-stone-200 bg-white/95 p-1 shadow-xs backdrop-blur-xs"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; applyZoomStep(0.85)}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>aria-label="Zoom in"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;ZoomIn className="h-4 w-4" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>onClick={handleResetZoom}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>className="px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 rounded-lg cursor-pointer"</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>{zoomPercent}%</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; applyZoomStep(1.18)}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>aria-label="Zoom out"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;ZoomOut className="h-4 w-4" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>type="button"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>onClick={handleFullscreen}</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>aria-label="Toggle fullscreen"</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                  </span>&lt;Maximize2 className="h-4 w-4" /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/main&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>);</p>
-<p class="p1"><span class="Apple-converted-space">      </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">      </span>const root = createRoot(document.getElementById('root'));</p>
-<p class="p1"><span class="Apple-converted-space">      </span>root.render(</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;VisualizerErrorBoundary&gt;</p>
-<p class="p1"><span class="Apple-converted-space">          </span>&lt;RingVisualizerContent /&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/VisualizerErrorBoundary&gt;</p>
-<p class="p1"><span class="Apple-converted-space">      </span>);</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">  </span>&lt;/body&gt;</p>
-<p class="p1">&lt;/html&gt;</p>
-</body>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>East-West Emerald Solitaire — 3D Band CAD Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@18.3.1",
+          "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+          "three": "https://esm.sh/three@0.169.0",
+          "lucide-react": "https://esm.sh/lucide-react@0.454.0?deps=react@18.3.1"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #f5f5f3;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+      import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import * as THREE from 'three';
+      import {
+        RotateCcw,
+        Eye,
+        Scissors,
+        Sparkles,
+        Compass,
+        Ruler,
+        ZoomIn,
+        ZoomOut,
+        Maximize2,
+      } from 'lucide-react';
+
+      class VisualizerErrorBoundary extends React.Component {
+        constructor(props) {
+          super(props);
+          this.state = { hasError: false, message: '' };
+        }
+
+        static getDerivedStateFromError(error) {
+          return {
+            hasError: true,
+            message:
+              error instanceof Error
+                ? error.message
+                : 'An unexpected error occurred in the 3D visualizer.',
+          };
+        }
+
+        render() {
+          if (this.state.hasError) {
+            return (
+              <div className="flex h-full w-full items-center justify-center bg-[#F5F5F3] p-6 text-stone-900">
+                <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-xs">
+                  <h2 className="text-base font-semibold text-red-700">
+                    Visualizer Recovery Needed
+                  </h2>
+                  <p className="mt-1.5 text-xs text-stone-600">{this.state.message}</p>
+                  <button
+                    type="button"
+                    onClick={() => this.setState({ hasError: false, message: '' })}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Reload Visualizer
+                  </button>
+                </div>
+              </div>
+            );
+          }
+          return this.props.children;
+        }
+      }
+
+      function createEmeraldStepFacetTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 680;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0.0, '#eef4fa');
+        grad.addColorStop(0.25, '#ffffff');
+        grad.addColorStop(0.5, '#dce8f5');
+        grad.addColorStop(0.75, '#ffffff');
+        grad.addColorStop(1.0, '#e8eff7');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const chamfer = 96;
+
+        const terraceCount = 6;
+        for (let i = 0; i < terraceCount; i++) {
+          const t = i / terraceCount;
+          const insetX = 24 + t * 210;
+          const insetY = 20 + t * 140;
+          const c = Math.max(24, chamfer * (1 - t * 0.55));
+
+          const x0 = insetX;
+          const y0 = insetY;
+          const x1 = w - insetX;
+          const y1 = h - insetY;
+
+          ctx.fillStyle =
+            i % 2 === 0 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(194, 214, 236, 0.24)';
+          ctx.beginPath();
+          ctx.moveTo(x0 + c, y0);
+          ctx.lineTo(x1 - c, y0);
+          ctx.lineTo(x1, y0 + c);
+          ctx.lineTo(x1, y1 - c);
+          ctx.lineTo(x1 - c, y1);
+          ctx.lineTo(x0 + c, y1);
+          ctx.lineTo(x0, y1 - c);
+          ctx.lineTo(x0, y0 + c);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#9fb6cf';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+        }
+
+        const corners = [
+          { px: 0, py: 0, ix: 234, iy: 160 },
+          { px: w, py: 0, ix: w - 234, iy: 160 },
+          { px: w, py: h, ix: w - 234, iy: h - 160 },
+          { px: 0, py: h, ix: 234, iy: h - 160 },
+        ];
+
+        corners.forEach((cn, idx) => {
+          ctx.fillStyle =
+            idx % 2 === 0 ? 'rgba(210, 226, 244, 0.38)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(cn.px, cn.py);
+          ctx.lineTo(cn.ix, cn.py + (cn.py === 0 ? 120 : -120));
+          ctx.lineTo(cn.ix, cn.iy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#c5d7ea';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        });
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function buildTrueDomedBandShape(widthMm, thicknessMm, domeArchScale = 1.02) {
+        const halfW = Math.max(0.45, widthMm / 2);
+        const h = Math.max(0.55, thicknessMm);
+        const arch = Math.min(1.2, Math.max(0.65, domeArchScale));
+        const ease = Math.min(0.085, halfW * 0.075, h * 0.065);
+
+        const domePeakY = h * (0.95 + 0.14 * arch);
+        const controlBulgeX = halfW * (1.02 + 0.05 * arch);
+        const controlArchY = domePeakY * 0.96;
+
+        const shape = new THREE.Shape();
+        shape.moveTo(-halfW + ease, 0);
+        shape.lineTo(halfW - ease, 0);
+        shape.quadraticCurveTo(halfW, 0, halfW, ease * 1.15);
+        shape.bezierCurveTo(
+          controlBulgeX,
+          h * 0.5,
+          halfW * 0.58,
+          controlArchY,
+          0,
+          domePeakY
+        );
+        shape.bezierCurveTo(
+          -halfW * 0.58,
+          controlArchY,
+          -controlBulgeX,
+          h * 0.5,
+          -halfW,
+          ease * 1.15
+        );
+        shape.quadraticCurveTo(-halfW, 0, -halfW + ease, 0);
+
+        return shape;
+      }
+
+      function getBandWidthAtFraction(
+        distFromTopFraction,
+        shoulderWidthMm,
+        bottomWidthMm,
+        taperStartFraction
+      ) {
+        if (distFromTopFraction <= taperStartFraction) {
+          return shoulderWidthMm;
+        }
+        const span = Math.max(0.001, 1 - taperStartFraction);
+        const rawT = Math.min(
+          1,
+          Math.max(0, (distFromTopFraction - taperStartFraction) / span)
+        );
+        const smoothT = rawT * rawT * (3 - 2 * rawT);
+        return THREE.MathUtils.lerp(shoulderWidthMm, bottomWidthMm, smoothT);
+      }
+
+      function sampleBandPoint3D({
+        uFrac,
+        vFrac = 0.5,
+        innerRadiusMm = 8.45,
+        shoulderWidthMm = 2.2,
+        bottomWidthMm = 1.9,
+        taperStartFraction = 0.75,
+        thicknessMm = 1.36,
+        domeArchScale = 1.02,
+      }) {
+        const scale = 0.1;
+        const rCenter = innerRadiusMm * scale;
+        const theta = uFrac * Math.PI * 2;
+        const distFromTop =
+          Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;
+
+        const currentWidth = getBandWidthAtFraction(
+          distFromTop,
+          shoulderWidthMm,
+          bottomWidthMm,
+          taperStartFraction
+        );
+
+        const profileShape = buildTrueDomedBandShape(
+          currentWidth,
+          thicknessMm,
+          domeArchScale
+        );
+        const pts = profileShape.getSpacedPoints(56);
+        const idx = Math.min(
+          pts.length - 1,
+          Math.max(0, Math.round(vFrac * (pts.length - 1)))
+        );
+        const p = pts[idx];
+
+        const radiusAtPoint = rCenter + p.y * scale;
+        return new THREE.Vector3(
+          radiusAtPoint * Math.sin(theta),
+          radiusAtPoint * Math.cos(theta),
+          p.x * scale
+        );
+      }
+
+      function buildTaperedDomedBandGeometry({
+        innerRadiusMm = 8.45,
+        shoulderWidthMm = 2.2,
+        bottomWidthMm = 1.9,
+        taperStartFraction = 0.75,
+        thicknessMm = 1.36,
+        domeArchScale = 1.02,
+        radialSegments = 200,
+        profileSegments = 56,
+      }) {
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+        const scale = 0.1;
+        const rCenter = innerRadiusMm * scale;
+
+        for (let i = 0; i <= radialSegments; i++) {
+          const uFrac = i / radialSegments;
+          const theta = uFrac * Math.PI * 2;
+          const distFromTop =
+            Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;
+
+          const currentWidth = getBandWidthAtFraction(
+            distFromTop,
+            shoulderWidthMm,
+            bottomWidthMm,
+            taperStartFraction
+          );
+
+          const profileShape = buildTrueDomedBandShape(
+            currentWidth,
+            thicknessMm,
+            domeArchScale
+          );
+          const pts = profileShape.getSpacedPoints(profileSegments);
+
+          const sinT = Math.sin(theta);
+          const cosT = Math.cos(theta);
+
+          for (let j = 0; j < pts.length; j++) {
+            const p = pts[j];
+            const radiusAtPoint = rCenter + p.y * scale;
+            const x = radiusAtPoint * sinT;
+            const y = radiusAtPoint * cosT;
+            const z = p.x * scale;
+
+            positions.push(x, y, z);
+            uvs.push(uFrac, j / Math.max(1, pts.length - 1));
+          }
+        }
+
+        const stride = profileSegments + 1;
+        for (let i = 0; i < radialSegments; i++) {
+          for (let j = 0; j < profileSegments; j++) {
+            const a = i * stride + j;
+            const b = (i + 1) * stride + j;
+            const c = (i + 1) * stride + (j + 1);
+            const d = i * stride + (j + 1);
+
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+        return geom;
+      }
+
+      function buildEmeraldCutStoneGeometry(length = 1.38, width = 0.92, height = 0.44) {
+        const halfL = length / 2;
+        const halfW = width / 2;
+        const chamfer = Math.min(halfL, halfW) * 0.25;
+
+        const makeOctagon = (sx, sy) => {
+          const lx = halfL * sx;
+          const ly = halfW * sy;
+          const ch = chamfer * Math.min(sx, sy);
+          const s = new THREE.Shape();
+          s.moveTo(-lx + ch, -ly);
+          s.lineTo(lx - ch, -ly);
+          s.lineTo(lx, -ly + ch);
+          s.lineTo(lx, ly - ch);
+          s.lineTo(lx - ch, ly);
+          s.lineTo(-lx + ch, ly);
+          s.lineTo(-lx, ly - ch);
+          s.lineTo(-lx, -ly + ch);
+          s.closePath();
+          return s;
+        };
+
+        const levels = [
+          { y: -height * 0.5, scaleX: 0.44, scaleY: 0.44 },
+          { y: -height * 0.26, scaleX: 0.78, scaleY: 0.78 },
+          { y: -height * 0.04, scaleX: 1.0, scaleY: 1.0 },
+          { y: height * 0.14, scaleX: 0.9, scaleY: 0.89 },
+          { y: height * 0.3, scaleX: 0.78, scaleY: 0.76 },
+          { y: height * 0.44, scaleX: 0.67, scaleY: 0.64 },
+        ];
+
+        const allPos = [];
+        const allUvs = [];
+        const allIndices = [];
+        let vertexOffset = 0;
+
+        const ringPoints = levels.map((lvl) => {
+          const shape = makeOctagon(lvl.scaleX, lvl.scaleY);
+          const pts = shape.getSpacedPoints(64);
+          if (
+            pts.length > 1 &&
+            pts[0].distanceToSquared(pts[pts.length - 1]) < 1e-8
+          ) {
+            pts.pop();
+          }
+          return { y: lvl.y, pts };
+        });
+
+        const nPts = ringPoints[0].pts.length;
+
+        for (let l = 0; l < ringPoints.length; l++) {
+          const { y, pts } = ringPoints[l];
+          for (let p = 0; p < nPts; p++) {
+            const pt = pts[p];
+            allPos.push(pt.x, y, pt.y);
+            allUvs.push(p / nPts, l / (ringPoints.length - 1));
+          }
+        }
+
+        for (let l = 0; l < ringPoints.length - 1; l++) {
+          const rowA = vertexOffset + l * nPts;
+          const rowB = vertexOffset + (l + 1) * nPts;
+          for (let p = 0; p < nPts; p++) {
+            const pNext = (p + 1) % nPts;
+            const a = rowA + p;
+            const b = rowA + pNext;
+            const c = rowB + pNext;
+            const d = rowB + p;
+            allIndices.push(a, c, b);
+            allIndices.push(a, d, c);
+          }
+        }
+
+        const topCenterIdx = allPos.length / 3;
+        const topLvl = ringPoints[ringPoints.length - 1];
+        allPos.push(0, topLvl.y, 0);
+        allUvs.push(0.5, 1);
+        const topRow = vertexOffset + (ringPoints.length - 1) * nPts;
+        for (let p = 0; p < nPts; p++) {
+          const pNext = (p + 1) % nPts;
+          allIndices.push(topCenterIdx, topRow + p, topRow + pNext);
+        }
+
+        const botCenterIdx = allPos.length / 3;
+        const botLvl = ringPoints[0];
+        allPos.push(0, botLvl.y, 0);
+        allUvs.push(0.5, 0);
+        const botRow = vertexOffset;
+        for (let p = 0; p < nPts; p++) {
+          const pNext = (p + 1) % nPts;
+          allIndices.push(botCenterIdx, botRow + pNext, botRow + p);
+        }
+
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));
+        geom.setAttribute('uv', new THREE.Float32BufferAttribute(allUvs, 2));
+        geom.setIndex(allIndices);
+        geom.computeVertexNormals();
+        return geom;
+      }
+
+      function buildClawProngGeometry(cornerX, cornerZ) {
+        const signX = cornerX >= 0 ? 1 : -1;
+        const signZ = cornerZ >= 0 ? 1 : -1;
+
+        const p0 = new THREE.Vector3(cornerX * 1.03, -0.06, cornerZ * 1.03);
+        const p1 = new THREE.Vector3(cornerX * 1.01, 0.11, cornerZ * 1.01);
+        const p2 = new THREE.Vector3(
+          cornerX - signX * 0.035,
+          0.22,
+          cornerZ - signZ * 0.035
+        );
+        const p3 = new THREE.Vector3(
+          cornerX - signX * 0.085,
+          0.205,
+          cornerZ - signZ * 0.075
+        );
+
+        const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+        const geom = new THREE.TubeGeometry(curve, 24, 0.033, 14, false);
+
+        const pos = geom.attributes.position;
+        const v = new THREE.Vector3();
+        const cPt = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          const t = Math.min(1, Math.max(0, Math.floor(i / 15) / 24));
+          curve.getPointAt(t, cPt);
+          v.fromBufferAttribute(pos, i).sub(cPt);
+          const taperScale = THREE.MathUtils.lerp(1.12, 0.48, Math.pow(t, 1.35));
+          v.multiplyScalar(taperScale).add(cPt);
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        pos.needsUpdate = true;
+        geom.computeVertexNormals();
+        return geom;
+      }
+
+      function buildBasketGalleryGeometry(length = 1.36, width = 0.9) {
+        const halfL = length / 2;
+        const halfW = width / 2;
+        const chamfer = Math.min(halfL, halfW) * 0.25;
+
+        const outerPts = [
+          new THREE.Vector3(-halfL + chamfer, 0, -halfW),
+          new THREE.Vector3(halfL - chamfer, 0, -halfW),
+          new THREE.Vector3(halfL, 0, -halfW + chamfer),
+          new THREE.Vector3(halfL, 0, halfW - chamfer),
+          new THREE.Vector3(halfL - chamfer, 0, halfW),
+          new THREE.Vector3(-halfL + chamfer, 0, halfW),
+          new THREE.Vector3(-halfL, 0, halfW - chamfer),
+          new THREE.Vector3(-halfL, 0, -halfW + chamfer),
+        ];
+
+        const closedCurve = new THREE.CatmullRomCurve3(outerPts, true, 'catmullrom', 0.15);
+        const railGeo = new THREE.TubeGeometry(closedCurve, 120, 0.026, 12, true);
+        railGeo.scale(1, 1.45, 1);
+        railGeo.computeVertexNormals();
+        return railGeo;
+      }
+
+      function createBrightCadStudioEnvironment(renderer) {
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        pmremGenerator.compileEquirectangularShader();
+
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0xf5f7fa);
+
+        const materials = [];
+        const panelGeo = new THREE.PlaneGeometry(20, 20);
+
+        const panels = [
+          { pos: [0, 14, 0], rot: [Math.PI / 2, 0, 0], color: 0xffffff },
+          { pos: [0, -12, 0], rot: [-Math.PI / 2, 0, 0], color: 0xeef2f6 },
+          { pos: [-14, 4, 6], look: [0, 0, 0], color: 0xf7f9fc },
+          { pos: [14, 4, 6], look: [0, 0, 0], color: 0xffffff },
+          { pos: [0, 5, -14], look: [0, 0, 0], color: 0xf2f5f9 },
+          { pos: [0, 3, 14], look: [0, 0, 0], color: 0xfafbfd },
+        ];
+
+        panels.forEach((cfg) => {
+          const mat = new THREE.MeshBasicMaterial({
+            color: cfg.color,
+            side: THREE.DoubleSide,
+          });
+          materials.push(mat);
+          const mesh = new THREE.Mesh(panelGeo, mat);
+          mesh.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+          if (cfg.rot) {
+            mesh.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
+          } else if (cfg.look) {
+            mesh.lookAt(cfg.look[0], cfg.look[1], cfg.look[2]);
+          }
+          envScene.add(mesh);
+        });
+
+        const rt = pmremGenerator.fromScene(envScene, 0.03);
+        panelGeo.dispose();
+        materials.forEach((m) => m.dispose());
+        pmremGenerator.dispose();
+        return rt.texture;
+      }
+
+      const MIN_ZOOM_RADIUS = 1.65;
+      const MAX_ZOOM_RADIUS = 7.5;
+      const DEFAULT_RADIUS = 3.45;
+
+      const CAMERA_PRESETS = {
+        '3/4': {
+          label: '3/4 View',
+          position: [2.15, 1.42, 2.8],
+          target: [0, 0.12, 0],
+        },
+        top: {
+          label: 'Top-Down',
+          position: [0.01, 3.65, 0.42],
+          target: [0, 0.22, 0],
+        },
+        profile: {
+          label: 'Profile',
+          position: [3.2, 0.04, 0.02],
+          target: [0, -0.04, 0],
+        },
+      };
+
+      const CROSS_SECTION_CAMERA = {
+        position: [2.75, 0.16, 0.45],
+        target: [0, -0.06, 0],
+      };
+
+      function getTouchDistance(touches) {
+        if (!touches || touches.length < 2) return null;
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.hypot(dx, dy);
+      }
+
+      function RingVisualizerContent() {
+        const containerRef = useRef(null);
+        const stageWrapperRef = useRef(null);
+        const rendererRef = useRef(null);
+        const cameraRef = useRef(null);
+        const envTexRef = useRef(null);
+        const cutCapGroupRef = useRef(null);
+        const markerNodesRef = useRef({});
+
+        const orbitRef = useRef({
+          isDragging: false,
+          prevX: 0,
+          prevY: 0,
+          pinchDistance: null,
+          spherical: new THREE.Spherical(DEFAULT_RADIUS, Math.PI * 0.39, Math.PI * 0.22),
+          target: new THREE.Vector3(0, 0.12, 0),
+          desiredSpherical: null,
+          desiredTarget: null,
+          spinRemaining: 0,
+        });
+
+        const shoulderWidthMm = 2.2;
+        const bottomWidthMm = 1.9;
+        const taperStartFraction = 0.75;
+        const bandThicknessMm = 1.36;
+        const domeArchScale = 1.02;
+
+        const [activeView, setActiveView] = useState('3/4');
+        const [crossSectionCut, setCrossSectionCut] = useState(false);
+        const [addMeasurements, setAddMeasurements] = useState(false);
+        const [zoomPercent, setZoomPercent] = useState(100);
+        const [webglError, setWebglError] = useState(null);
+
+        const crossSectionCutRef = useRef(false);
+        const addMeasurementsRef = useRef(false);
+        crossSectionCutRef.current = crossSectionCut;
+        addMeasurementsRef.current = addMeasurements;
+
+        const syncZoomIndicator = useCallback((radius) => {
+          const clamped = THREE.MathUtils.clamp(radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
+          const pct = Math.round((DEFAULT_RADIUS / clamped) * 100);
+          setZoomPercent(pct);
+        }, []);
+
+        const ringAnchorPoints = useMemo(() => {
+          const bandSpec = {
+            innerRadiusMm: 8.45,
+            shoulderWidthMm,
+            bottomWidthMm,
+            taperStartFraction,
+            thicknessMm: bandThicknessMm,
+            domeArchScale,
+          };
+
+          return {
+            shoulderAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.14, vFrac: 0.5 }),
+            taperAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.86, vFrac: 0.5 }),
+            flatInnerAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.0 }),
+            domeOuterAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.5 }),
+          };
+        }, [shoulderWidthMm, bottomWidthMm, taperStartFraction, bandThicknessMm, domeArchScale]);
+
+        const bandGeometry = useMemo(() => {
+          try {
+            return buildTaperedDomedBandGeometry({
+              innerRadiusMm: 8.45,
+              shoulderWidthMm,
+              bottomWidthMm,
+              taperStartFraction,
+              thicknessMm: bandThicknessMm,
+              domeArchScale,
+              radialSegments: 200,
+              profileSegments: 56,
+            });
+          } catch {
+            return new THREE.TorusGeometry(0.845, 0.075, 24, 96);
+          }
+        }, [
+          shoulderWidthMm,
+          bottomWidthMm,
+          taperStartFraction,
+          bandThicknessMm,
+          domeArchScale,
+        ]);
+
+        useEffect(() => {
+          return () => {
+            bandGeometry.dispose();
+          };
+        }, [bandGeometry]);
+
+        const crossSectionCapGeometries = useMemo(() => {
+          try {
+            const scale = 0.1;
+            const rCenter = 8.45 * scale;
+            const caps = [];
+
+            const sections = [
+              { widthMm: shoulderWidthMm, signY: 1 },
+              { widthMm: bottomWidthMm, signY: -1 },
+            ];
+
+            sections.forEach(({ widthMm, signY }) => {
+              const dShape = buildTrueDomedBandShape(
+                widthMm,
+                bandThicknessMm,
+                domeArchScale
+              );
+              const pts = dShape.getSpacedPoints(56);
+
+              const capShape = new THREE.Shape();
+              pts.forEach((p, idx) => {
+                const zCoord = p.x * scale * signY;
+                const yCoord = (rCenter + p.y * scale) * signY;
+                if (idx === 0) {
+                  capShape.moveTo(zCoord, yCoord);
+                } else {
+                  capShape.lineTo(zCoord, yCoord);
+                }
+              });
+              capShape.closePath();
+
+              const capGeo = new THREE.ShapeGeometry(capShape);
+              capGeo.rotateY(Math.PI / 2);
+              caps.push(capGeo);
+            });
+
+            return caps;
+          } catch {
+            return [];
+          }
+        }, [shoulderWidthMm, bottomWidthMm, bandThicknessMm, domeArchScale]);
+
+        useEffect(() => {
+          return () => {
+            crossSectionCapGeometries.forEach((g) => g.dispose());
+          };
+        }, [crossSectionCapGeometries]);
+
+        useEffect(() => {
+          const renderer = rendererRef.current;
+          const capGroup = cutCapGroupRef.current;
+          if (!renderer) return;
+          renderer.localClippingEnabled = crossSectionCut;
+          if (capGroup) {
+            capGroup.visible = crossSectionCut;
+          }
+        }, [crossSectionCut]);
+
+        const animateCameraTo = useCallback((posArr, targetArr, spinAngle = 0) => {
+          const targetVec = new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]);
+          const offset = new THREE.Vector3(posArr[0], posArr[1], posArr[2]).sub(
+            targetVec
+          );
+          const sph = new THREE.Spherical().setFromVector3(offset);
+          sph.phi = THREE.MathUtils.clamp(sph.phi, 0.14, Math.PI - 0.14);
+          sph.radius = THREE.MathUtils.clamp(sph.radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
+
+          orbitRef.current.desiredSpherical = sph;
+          orbitRef.current.desiredTarget = targetVec;
+          orbitRef.current.spinRemaining = spinAngle;
+        }, []);
+
+        const applyZoomStep = useCallback(
+          (factor) => {
+            const state = orbitRef.current;
+            const baseRadius = state.desiredSpherical
+              ? state.desiredSpherical.radius
+              : state.spherical.radius;
+            const nextRadius = THREE.MathUtils.clamp(
+              baseRadius * factor,
+              MIN_ZOOM_RADIUS,
+              MAX_ZOOM_RADIUS
+            );
+
+            if (state.desiredSpherical) {
+              state.desiredSpherical.radius = nextRadius;
+            } else {
+              state.spherical.radius = nextRadius;
+            }
+            syncZoomIndicator(nextRadius);
+          },
+          [syncZoomIndicator]
+        );
+
+        const handleResetZoom = useCallback(() => {
+          const state = orbitRef.current;
+          if (state.desiredSpherical) {
+            state.desiredSpherical.radius = DEFAULT_RADIUS;
+          } else {
+            state.spherical.radius = DEFAULT_RADIUS;
+          }
+          syncZoomIndicator(DEFAULT_RADIUS);
+        }, [syncZoomIndicator]);
+
+        const handleSelectView = useCallback(
+          (viewKey) => {
+            if (viewKey === 'cross-section') {
+              setActiveView('cross-section');
+              setCrossSectionCut(true);
+              animateCameraTo(
+                CROSS_SECTION_CAMERA.position,
+                CROSS_SECTION_CAMERA.target,
+                0
+              );
+              return;
+            }
+
+            const preset = CAMERA_PRESETS[viewKey];
+            if (!preset) return;
+            setActiveView(viewKey);
+            setCrossSectionCut(false);
+            animateCameraTo(
+              preset.position,
+              preset.target,
+              viewKey === 'profile' ? Math.PI * 2 : 0
+            );
+          },
+          [animateCameraTo]
+        );
+
+        const handleFullscreen = useCallback(() => {
+          const el = stageWrapperRef.current;
+          if (!el) return;
+          if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => {});
+          } else {
+            el.requestFullscreen?.().catch(() => {});
+          }
+        }, []);
+
+        useEffect(() => {
+          const container = containerRef.current;
+          if (!container) return;
+
+          let animationFrameId = null;
+          let renderer = null;
+          let contextLostHandler = null;
+          let resizeObserver = null;
+          let lastReportedZoom = -1;
+
+          const disposableGeos = [];
+          const disposableMats = [];
+
+          try {
+            const testCanvas = document.createElement('canvas');
+            const gl =
+              testCanvas.getContext('webgl2') ||
+              testCanvas.getContext('webgl') ||
+              testCanvas.getContext('experimental-webgl');
+
+            if (!gl) {
+              setWebglError('WebGL is not supported or is disabled in this browser.');
+              return;
+            }
+
+            const width = Math.max(320, container.clientWidth || 800);
+            const height = Math.max(320, container.clientHeight || 540);
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf4f6f9);
+
+            const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
+            cameraRef.current = camera;
+
+            renderer = new THREE.WebGLRenderer({
+              antialias: true,
+              powerPreference: 'default',
+            });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.localClippingEnabled = crossSectionCutRef.current;
+            rendererRef.current = renderer;
+
+            contextLostHandler = (event) => {
+              event.preventDefault();
+              setWebglError(
+                'WebGL rendering context was interrupted. Click Reset to restore the 3D view.'
+              );
+            };
+            renderer.domElement.addEventListener(
+              'webglcontextlost',
+              contextLostHandler,
+              false
+            );
+
+            while (container.firstChild) {
+              container.removeChild(container.firstChild);
+            }
+            container.appendChild(renderer.domElement);
+
+            const envTex = createBrightCadStudioEnvironment(renderer);
+            envTexRef.current = envTex;
+            scene.environment = envTex;
+
+            const stepFacetTex = createEmeraldStepFacetTexture();
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.95);
+            keyLight.position.set(4.0, 6.4, 5.0);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.camera.near = 1;
+            keyLight.shadow.camera.far = 18;
+            const bound = 2.6;
+            keyLight.shadow.camera.left = -bound;
+            keyLight.shadow.camera.right = bound;
+            keyLight.shadow.camera.top = bound;
+            keyLight.shadow.camera.bottom = -bound;
+            keyLight.shadow.bias = -0.0005;
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0xeef5ff, 1.05);
+            fillLight.position.set(-4.5, 2.8, 3.0);
+            scene.add(fillLight);
+
+            const rimLight = new THREE.DirectionalLight(0xfff1c6, 0.85);
+            rimLight.position.set(0, -2.5, -4.2);
+            scene.add(rimLight);
+
+            const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0);
+
+            const ringAssembly = new THREE.Group();
+            ringAssembly.name = 'CustomEngagementRing';
+            scene.add(ringAssembly);
+
+            const goldBandMat = new THREE.MeshStandardMaterial({
+              color: 0xe6b832,
+              metalness: 0.9,
+              roughness: 0.19,
+              envMapIntensity: 1.35,
+              clippingPlanes: [clipPlane],
+              clipShadows: true,
+              side: THREE.DoubleSide,
+            });
+            disposableMats.push(goldBandMat);
+
+            const bandMesh = new THREE.Mesh(bandGeometry, goldBandMat);
+            bandMesh.castShadow = true;
+            bandMesh.receiveShadow = true;
+            ringAssembly.add(bandMesh);
+
+            const cutCapMat = new THREE.MeshStandardMaterial({
+              color: 0xcf8f13,
+              metalness: 0.88,
+              roughness: 0.24,
+              envMapIntensity: 1.25,
+              side: THREE.DoubleSide,
+            });
+            disposableMats.push(cutCapMat);
+
+            const cutCapGroup = new THREE.Group();
+            cutCapGroup.visible = crossSectionCutRef.current;
+            cutCapGroupRef.current = cutCapGroup;
+
+            crossSectionCapGeometries.forEach((capGeo) => {
+              const capMesh = new THREE.Mesh(capGeo, cutCapMat);
+              cutCapGroup.add(capMesh);
+            });
+            ringAssembly.add(cutCapGroup);
+
+            const whiteMetalMat = new THREE.MeshStandardMaterial({
+              color: 0xf1f5f9,
+              metalness: 0.93,
+              roughness: 0.14,
+              envMapIntensity: 1.55,
+            });
+            disposableMats.push(whiteMetalMat);
+
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 0.96, 0);
+            ringAssembly.add(headGroup);
+
+            const galleryGeo = buildBasketGalleryGeometry(1.36, 0.9);
+            disposableGeos.push(galleryGeo);
+            const galleryMesh = new THREE.Mesh(galleryGeo, whiteMetalMat);
+            galleryMesh.position.set(0, 0.13, 0);
+            galleryMesh.castShadow = true;
+            galleryMesh.receiveShadow = true;
+            headGroup.add(galleryMesh);
+
+            const collarGeo = new THREE.CylinderGeometry(0.16, 0.13, 0.12, 24);
+            disposableGeos.push(collarGeo);
+            const collarMesh = new THREE.Mesh(collarGeo, whiteMetalMat);
+            collarMesh.scale.set(2.3, 1.0, 1.55);
+            collarMesh.position.set(0, 0.03, 0);
+            collarMesh.castShadow = true;
+            headGroup.add(collarMesh);
+
+            const shoulderStrutGeo = new THREE.CylinderGeometry(0.034, 0.052, 0.24, 16);
+            disposableGeos.push(shoulderStrutGeo);
+            [-0.52, 0.52].forEach((sx) => {
+              const strut = new THREE.Mesh(shoulderStrutGeo, goldBandMat);
+              strut.position.set(sx, 0.04, 0);
+              strut.rotation.z = sx > 0 ? 0.26 : -0.26;
+              strut.castShadow = true;
+              headGroup.add(strut);
+            });
+
+            const cornerL = 0.62;
+            const cornerW = 0.39;
+            const corners = [
+              [-cornerL, -cornerW],
+              [cornerL, -cornerW],
+              [-cornerL, cornerW],
+              [cornerL, cornerW],
+            ];
+
+            corners.forEach(([cx, cz]) => {
+              const pGeo = buildClawProngGeometry(cx, cz);
+              disposableGeos.push(pGeo);
+              const prongMesh = new THREE.Mesh(pGeo, whiteMetalMat);
+              prongMesh.position.set(0, 0.12, 0);
+              prongMesh.castShadow = true;
+              headGroup.add(prongMesh);
+            });
+
+            const diamondGeo = buildEmeraldCutStoneGeometry(1.38, 0.92, 0.44);
+            disposableGeos.push(diamondGeo);
+            const diamondMat = new THREE.MeshPhysicalMaterial({
+              color: 0xffffff,
+              map: stepFacetTex,
+              bumpMap: stepFacetTex,
+              bumpScale: 0.015,
+              metalness: 0.04,
+              roughness: 0.03,
+              transmission: 0.84,
+              transparent: true,
+              opacity: 0.97,
+              ior: 2.417,
+              thickness: 0.9,
+              reflectivity: 1.0,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.02,
+              envMapIntensity: 2.1,
+            });
+            disposableMats.push(diamondMat);
+
+            const diamondMesh = new THREE.Mesh(diamondGeo, diamondMat);
+            diamondMesh.position.set(0, 0.27, 0);
+            diamondMesh.castShadow = true;
+            headGroup.add(diamondMesh);
+
+            const edgeGeo = new THREE.EdgesGeometry(diamondGeo, 18);
+            disposableGeos.push(edgeGeo);
+            const edgeMat = new THREE.LineBasicMaterial({
+              color: 0xffffff,
+              transparent: true,
+              opacity: 0.78,
+            });
+            disposableMats.push(edgeMat);
+            const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
+            edgeLines.position.set(0, 0.27, 0);
+            headGroup.add(edgeLines);
+
+            const stageGeo = new THREE.CircleGeometry(6.5, 64);
+            disposableGeos.push(stageGeo);
+            const stageMat = new THREE.MeshStandardMaterial({
+              color: 0xf0f3f7,
+              roughness: 0.9,
+              metalness: 0.02,
+            });
+            disposableMats.push(stageMat);
+            const stageMesh = new THREE.Mesh(stageGeo, stageMat);
+            stageMesh.rotation.x = -Math.PI / 2;
+            stageMesh.position.y = -1.16;
+            stageMesh.receiveShadow = true;
+            scene.add(stageMesh);
+
+            const handleResize = () => {
+              if (!container || !renderer || !camera) return;
+              const w = Math.max(320, container.clientWidth || 800);
+              const h = Math.max(320, container.clientHeight || 540);
+              camera.aspect = w / h;
+              camera.updateProjectionMatrix();
+              renderer.setSize(w, h);
+            };
+
+            resizeObserver = new ResizeObserver(handleResize);
+            resizeObserver.observe(container);
+
+            const domEl = renderer.domElement;
+
+            const onPointerDown = (e) => {
+              orbitRef.current.isDragging = true;
+              orbitRef.current.prevX = e.clientX;
+              orbitRef.current.prevY = e.clientY;
+              orbitRef.current.desiredSpherical = null;
+              orbitRef.current.desiredTarget = null;
+              orbitRef.current.spinRemaining = 0;
+            };
+
+            const onPointerMove = (e) => {
+              if (!orbitRef.current.isDragging) return;
+              const dx = e.clientX - orbitRef.current.prevX;
+              const dy = e.clientY - orbitRef.current.prevY;
+              orbitRef.current.prevX = e.clientX;
+              orbitRef.current.prevY = e.clientY;
+
+              const sph = orbitRef.current.spherical;
+              sph.theta -= dx * 0.0075;
+              sph.phi = THREE.MathUtils.clamp(
+                sph.phi - dy * 0.0075,
+                0.14,
+                Math.PI - 0.14
+              );
+            };
+
+            const onPointerUp = () => {
+              orbitRef.current.isDragging = false;
+            };
+
+            const onWheel = (e) => {
+              e.preventDefault();
+              const factor = e.deltaY > 0 ? 1.08 : 0.92;
+              const sph = orbitRef.current.desiredSpherical || orbitRef.current.spherical;
+              sph.radius = THREE.MathUtils.clamp(
+                sph.radius * factor,
+                MIN_ZOOM_RADIUS,
+                MAX_ZOOM_RADIUS
+              );
+            };
+
+            const onTouchStart = (e) => {
+              if (e.touches.length === 2) {
+                orbitRef.current.pinchDistance = getTouchDistance(e.touches);
+              }
+            };
+
+            const onTouchMove = (e) => {
+              if (e.touches.length === 2 && orbitRef.current.pinchDistance) {
+                const dist = getTouchDistance(e.touches);
+                if (dist) {
+                  const scale = orbitRef.current.pinchDistance / dist;
+                  orbitRef.current.pinchDistance = dist;
+                  const sph =
+                    orbitRef.current.desiredSpherical || orbitRef.current.spherical;
+                  sph.radius = THREE.MathUtils.clamp(
+                    sph.radius * scale,
+                    MIN_ZOOM_RADIUS,
+                    MAX_ZOOM_RADIUS
+                  );
+                }
+              }
+            };
+
+            const onTouchEnd = () => {
+              orbitRef.current.pinchDistance = null;
+            };
+
+            domEl.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            domEl.addEventListener('wheel', onWheel, { passive: false });
+            domEl.addEventListener('touchstart', onTouchStart, { passive: true });
+            domEl.addEventListener('touchmove', onTouchMove, { passive: true });
+            domEl.addEventListener('touchend', onTouchEnd);
+
+            const projectedVec = new THREE.Vector3();
+            const offsetVec = new THREE.Vector3();
+
+            const updateMeasurementOverlays = () => {
+              const show = addMeasurementsRef.current;
+              const w = domEl.clientWidth || width;
+              const h = domEl.clientHeight || height;
+
+              const anchors = [
+                { key: 'shoulder', pt: ringAnchorPoints.shoulderAnchor },
+                { key: 'taper', pt: ringAnchorPoints.taperAnchor },
+                { key: 'inner', pt: ringAnchorPoints.flatInnerAnchor },
+                { key: 'dome', pt: ringAnchorPoints.domeOuterAnchor },
+              ];
+
+              anchors.forEach(({ key, pt }) => {
+                const el = markerNodesRef.current[key];
+                if (!el) return;
+                if (!show) {
+                  el.style.display = 'none';
+                  return;
+                }
+                projectedVec.copy(pt).project(camera);
+                const x = (projectedVec.x * 0.5 + 0.5) * w;
+                const y = (-projectedVec.y * 0.5 + 0.5) * h;
+                const visible = projectedVec.z < 1;
+                el.style.display = visible ? 'flex' : 'none';
+                el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+              });
+            };
+
+            const animate = () => {
+              animationFrameId = requestAnimationFrame(animate);
+              const state = orbitRef.current;
+
+              if (state.desiredSpherical) {
+                state.spherical.radius = THREE.MathUtils.lerp(
+                  state.spherical.radius,
+                  state.desiredSpherical.radius,
+                  0.12
+                );
+                state.spherical.phi = THREE.MathUtils.lerp(
+                  state.spherical.phi,
+                  state.desiredSpherical.phi,
+                  0.12
+                );
+
+                let deltaTheta = state.desiredSpherical.theta - state.spherical.theta;
+                deltaTheta = Math.atan2(Math.sin(deltaTheta), Math.cos(deltaTheta));
+                if (Math.abs(state.spinRemaining) > 0.001) {
+                  const step = state.spinRemaining * 0.14;
+                  state.spherical.theta += step;
+                  state.spinRemaining -= step;
+                } else {
+                  state.spherical.theta += deltaTheta * 0.12;
+                }
+              }
+
+              if (state.desiredTarget) {
+                state.target.lerp(state.desiredTarget, 0.12);
+              }
+
+              offsetVec.setFromSpherical(state.spherical);
+              camera.position.copy(state.target).add(offsetVec);
+              camera.lookAt(state.target);
+
+              const pct = Math.round((DEFAULT_RADIUS / state.spherical.radius) * 100);
+              if (pct !== lastReportedZoom) {
+                lastReportedZoom = pct;
+                setZoomPercent(pct);
+              }
+
+              updateMeasurementOverlays();
+              renderer.render(scene, camera);
+            };
+
+            animate();
+
+            return () => {
+              if (animationFrameId) cancelAnimationFrame(animationFrameId);
+              resizeObserver?.disconnect();
+              domEl.removeEventListener('pointerdown', onPointerDown);
+              window.removeEventListener('pointermove', onPointerMove);
+              window.removeEventListener('pointerup', onPointerUp);
+              domEl.removeEventListener('wheel', onWheel);
+              domEl.removeEventListener('touchstart', onTouchStart);
+              domEl.removeEventListener('touchmove', onTouchMove);
+              domEl.removeEventListener('touchend', onTouchEnd);
+              if (contextLostHandler) {
+                domEl.removeEventListener('webglcontextlost', contextLostHandler);
+              }
+              stepFacetTex?.dispose();
+              envTex?.dispose();
+              disposableGeos.forEach((g) => g.dispose());
+              disposableMats.forEach((m) => m.dispose());
+              renderer.dispose();
+            };
+          } catch (err) {
+            setWebglError(
+              err instanceof Error ? err.message : 'Failed to initialize 3D WebGL scene.'
+            );
+          }
+        }, [bandGeometry, crossSectionCapGeometries, ringAnchorPoints]);
+
+        return (
+          <div
+            ref={stageWrapperRef}
+            className="relative flex h-full w-full flex-col bg-[#F5F5F3] text-stone-900 select-none"
+          >
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white/90 px-3 py-2 backdrop-blur-xs">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber-600" />
+                <h1 className="text-xs sm:text-sm font-semibold tracking-tight text-stone-900">
+                  East-West Emerald Solitaire — 3D Band CAD Visualizer
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1">
+                {Object.entries(CAMERA_PRESETS).map(([key, preset]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleSelectView(key)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
+                      activeView === key && !crossSectionCut
+                        ? 'bg-stone-900 text-white'
+                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                    }`}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    {preset.label}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectView('cross-section')}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
+                    crossSectionCut
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
+                >
+                  <Scissors className="h-3.5 w-3.5" />
+                  Cross-Section
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAddMeasurements((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
+                    addMeasurements
+                      ? 'bg-stone-900 text-white'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
+                >
+                  <Ruler className="h-3.5 w-3.5" />
+                  Specs
+                </button>
+              </div>
+            </header>
+
+            <main className="relative flex-1 overflow-hidden">
+              {webglError ? (
+                <div className="flex h-full items-center justify-center p-6">
+                  <div className="max-w-md rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-xs">
+                    <Compass className="mx-auto h-6 w-6 text-amber-600" />
+                    <p className="mt-2 text-sm font-medium text-stone-900">
+                      3D View Unavailable
+                    </p>
+                    <p className="mt-1 text-xs text-stone-600">{webglError}</p>
+                  </div>
+                </div>
+              ) : (
+                <div ref={containerRef} className="h-full w-full" />
+              )}
+
+              <div
+                ref={(el) => {
+                  markerNodesRef.current.shoulder = el;
+                }}
+                style={{ display: 'none' }}
+                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+              >
+                Shoulder: {shoulderWidthMm.toFixed(1)}mm
+              </div>
+              <div
+                ref={(el) => {
+                  markerNodesRef.current.taper = el;
+                }}
+                style={{ display: 'none' }}
+                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+              >
+                Taper @ 75% → {bottomWidthMm.toFixed(1)}mm
+              </div>
+              <div
+                ref={(el) => {
+                  markerNodesRef.current.inner = el;
+                }}
+                style={{ display: 'none' }}
+                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+              >
+                Flat Comfort Wall
+              </div>
+              <div
+                ref={(el) => {
+                  markerNodesRef.current.dome = el;
+                }}
+                style={{ display: 'none' }}
+                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+              >
+                Dome: {bandThicknessMm.toFixed(2)}mm
+              </div>
+
+              <div className="absolute right-3 bottom-3 z-20 flex items-center gap-1 rounded-xl border border-stone-200 bg-white/95 p-1 shadow-xs backdrop-blur-xs">
+                <button
+                  type="button"
+                  onClick={() => applyZoomStep(0.85)}
+                  aria-label="Zoom in"
+                  className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetZoom}
+                  className="px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 rounded-lg cursor-pointer"
+                >
+                  {zoomPercent}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyZoomStep(1.18)}
+                  aria-label="Zoom out"
+                  className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"
+                >
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFullscreen}
+                  aria-label="Toggle fullscreen"
+                  className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </button>
+              </div>
+            </main>
+          </div>
+        );
+      }
+
+      const root = createRoot(document.getElementById('root'));
+      root.render(
+        <VisualizerErrorBoundary>
+          <RingVisualizerContent />
+        </VisualizerErrorBoundary>
+      );
+    </script>
+  </body>
 </html>
