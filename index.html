@@ -1,1405 +1,1366 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>East-West Emerald Solitaire — 3D Band CAD Visualizer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/three@0.169.0/build/three.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
-    <style>
-      html,
-      body,
-      #root {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        background: #f5f5f3;
-        overflow: hidden;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="root"></div>
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import * as THREE from 'three';
+import {
+  RotateCcw,
+  Eye,
+  Scissors,
+  Sparkles,
+  Compass,
+  Ruler,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+} from 'lucide-react';
 
-    <script type="text/babel">
-      const { useEffect, useRef, useState, useMemo, useCallback } = React;
-      const THREE = window.THREE;
+class VisualizerErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
 
-      class VisualizerErrorBoundary extends React.Component {
-        constructor(props) {
-          super(props);
-          this.state = { hasError: false, message: '' };
-        }
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred in the 3D visualizer.',
+    };
+  }
 
-        static getDerivedStateFromError(error) {
-          return {
-            hasError: true,
-            message:
-              error instanceof Error
-                ? error.message
-                : 'An unexpected error occurred in the 3D visualizer.',
-          };
-        }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#F5F5F3] p-6 text-stone-900">
+          <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-xs">
+            <h2 className="text-base font-semibold text-red-700">
+              Visualizer Recovery Needed
+            </h2>
+            <p className="mt-1.5 text-xs text-stone-600">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => this.setState({ hasError: false, message: '' })}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reload Visualizer
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
-        render() {
-          if (this.state.hasError) {
-            return (
-              <div className="flex h-full w-full items-center justify-center bg-[#F5F5F3] p-6 text-stone-900">
-                <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
-                  <h2 className="text-base font-semibold text-red-700">
-                    Visualizer Recovery Needed
-                  </h2>
-                  <p className="mt-1.5 text-xs text-stone-600">{this.state.message}</p>
-                  <button
-                    type="button"
-                    onClick={() => this.setState({ hasError: false, message: '' })}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-800 cursor-pointer"
-                  >
-                    Reload Visualizer
-                  </button>
-                </div>
-              </div>
-            );
-          }
-          return this.props.children;
-        }
-      }
+function createEmeraldStepFacetTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 680;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
 
-      function createEmeraldStepFacetTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1024;
-        canvas.height = 680;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return null;
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grad.addColorStop(0.0, '#eef4fa');
+  grad.addColorStop(0.25, '#ffffff');
+  grad.addColorStop(0.5, '#dce8f5');
+  grad.addColorStop(0.75, '#ffffff');
+  grad.addColorStop(1.0, '#e8eff7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        grad.addColorStop(0.0, '#eef4fa');
-        grad.addColorStop(0.25, '#ffffff');
-        grad.addColorStop(0.5, '#dce8f5');
-        grad.addColorStop(0.75, '#ffffff');
-        grad.addColorStop(1.0, '#e8eff7');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const w = canvas.width;
+  const h = canvas.height;
+  const chamfer = 96;
 
-        const w = canvas.width;
-        const h = canvas.height;
-        const chamfer = 96;
+  const terraceCount = 6;
+  for (let i = 0; i < terraceCount; i++) {
+    const t = i / terraceCount;
+    const insetX = 24 + t * 210;
+    const insetY = 20 + t * 140;
+    const c = Math.max(24, chamfer * (1 - t * 0.55));
 
-        const terraceCount = 6;
-        for (let i = 0; i < terraceCount; i++) {
-          const t = i / terraceCount;
-          const insetX = 24 + t * 210;
-          const insetY = 20 + t * 140;
-          const c = Math.max(24, chamfer * (1 - t * 0.55));
+    const x0 = insetX;
+    const y0 = insetY;
+    const x1 = w - insetX;
+    const y1 = h - insetY;
 
-          const x0 = insetX;
-          const y0 = insetY;
-          const x1 = w - insetX;
-          const y1 = h - insetY;
+    ctx.fillStyle =
+      i % 2 === 0 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(194, 214, 236, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(x0 + c, y0);
+    ctx.lineTo(x1 - c, y0);
+    ctx.lineTo(x1, y0 + c);
+    ctx.lineTo(x1, y1 - c);
+    ctx.lineTo(x1 - c, y1);
+    ctx.lineTo(x0 + c, y1);
+    ctx.lineTo(x0, y1 - c);
+    ctx.lineTo(x0, y0 + c);
+    ctx.closePath();
+    ctx.fill();
 
-          ctx.fillStyle =
-            i % 2 === 0 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(194, 214, 236, 0.24)';
-          ctx.beginPath();
-          ctx.moveTo(x0 + c, y0);
-          ctx.lineTo(x1 - c, y0);
-          ctx.lineTo(x1, y0 + c);
-          ctx.lineTo(x1, y1 - c);
-          ctx.lineTo(x1 - c, y1);
-          ctx.lineTo(x0 + c, y1);
-          ctx.lineTo(x0, y1 - c);
-          ctx.lineTo(x0, y0 + c);
-          ctx.closePath();
-          ctx.fill();
+    ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#9fb6cf';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+  }
 
-          ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#9fb6cf';
-          ctx.lineWidth = 3.5;
-          ctx.stroke();
-        }
+  const corners = [
+    { px: 0, py: 0, ix: 234, iy: 160 },
+    { px: w, py: 0, ix: w - 234, iy: 160 },
+    { px: w, py: h, ix: w - 234, iy: h - 160 },
+    { px: 0, py: h, ix: 234, iy: h - 160 },
+  ];
 
-        const corners = [
-          { px: 0, py: 0, ix: 234, iy: 160 },
-          { px: w, py: 0, ix: w - 234, iy: 160 },
-          { px: w, py: h, ix: w - 234, iy: h - 160 },
-          { px: 0, py: h, ix: 234, iy: h - 160 },
-        ];
+  corners.forEach((cn, idx) => {
+    ctx.fillStyle =
+      idx % 2 === 0 ? 'rgba(210, 226, 244, 0.38)' : 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(cn.px, cn.py);
+    ctx.lineTo(cn.ix, cn.py + (cn.py === 0 ? 120 : -120));
+    ctx.lineTo(cn.ix, cn.iy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#c5d7ea';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  });
 
-        corners.forEach((cn, idx) => {
-          ctx.fillStyle =
-            idx % 2 === 0 ? 'rgba(210, 226, 244, 0.38)' : 'rgba(255, 255, 255, 0.45)';
-          ctx.beginPath();
-          ctx.moveTo(cn.px, cn.py);
-          ctx.lineTo(cn.ix, cn.py + (cn.py === 0 ? 120 : -120));
-          ctx.lineTo(cn.ix, cn.iy);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = '#c5d7ea';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-        });
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.needsUpdate = true;
-        return tex;
-      }
+function buildTrueDomedBandShape(widthMm, thicknessMm, domeArchScale = 1.02) {
+  const halfW = Math.max(0.45, widthMm / 2);
+  const h = Math.max(0.55, thicknessMm);
+  const arch = Math.min(1.2, Math.max(0.65, domeArchScale));
+  const ease = Math.min(0.085, halfW * 0.075, h * 0.065);
 
-      function buildTrueDShapeBandProfile(widthMm, thicknessMm, dArcRatio = 0.72) {
-        const halfW = Math.max(0.45, widthMm / 2);
-        const h = Math.max(0.55, thicknessMm);
-        const ratio = Math.min(1.0, Math.max(0.35, dArcRatio));
-        const cornerRadius = Math.min(0.06, halfW * 0.05, h * 0.05);
-        const arcHeight = h * ratio;
+  const domePeakY = h * (0.95 + 0.14 * arch);
+  const controlBulgeX = halfW * (1.02 + 0.05 * arch);
+  const controlArchY = domePeakY * 0.96;
 
-        const shape = new THREE.Shape();
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfW + ease, 0);
+  shape.lineTo(halfW - ease, 0);
+  shape.quadraticCurveTo(halfW, 0, halfW, ease * 1.15);
+  shape.bezierCurveTo(
+    controlBulgeX,
+    h * 0.5,
+    halfW * 0.58,
+    controlArchY,
+    0,
+    domePeakY
+  );
+  shape.bezierCurveTo(
+    -halfW * 0.58,
+    controlArchY,
+    -controlBulgeX,
+    h * 0.5,
+    -halfW,
+    ease * 1.15
+  );
+  shape.quadraticCurveTo(-halfW, 0, -halfW + ease, 0);
 
-        shape.moveTo(-halfW + cornerRadius, 0);
-        shape.lineTo(halfW - cornerRadius, 0);
-        shape.quadraticCurveTo(halfW, 0, halfW, cornerRadius);
+  return shape;
+}
 
-        const arcSteps = 44;
-        for (let i = 0; i <= arcSteps; i++) {
-          const t = i / arcSteps;
-          const angle = t * Math.PI;
-          const x = halfW * Math.cos(angle);
-          const y = Math.max(cornerRadius * 0.5, arcHeight * Math.sin(angle));
-          shape.lineTo(x, y);
-        }
+function getBandWidthAtFraction(
+  distFromTopFraction,
+  shoulderWidthMm,
+  bottomWidthMm,
+  taperStartFraction
+) {
+  if (distFromTopFraction <= taperStartFraction) {
+    return shoulderWidthMm;
+  }
+  const span = Math.max(0.001, 1 - taperStartFraction);
+  const rawT = Math.min(
+    1,
+    Math.max(0, (distFromTopFraction - taperStartFraction) / span)
+  );
+  const smoothT = rawT * rawT * (3 - 2 * rawT);
+  return THREE.MathUtils.lerp(shoulderWidthMm, bottomWidthMm, smoothT);
+}
 
-        shape.lineTo(-halfW, cornerRadius);
-        shape.quadraticCurveTo(-halfW, 0, -halfW + cornerRadius, 0);
+function sampleBandPoint3D({
+  uFrac,
+  vFrac = 0.5,
+  innerRadiusMm = 8.45,
+  shoulderWidthMm = 2.2,
+  bottomWidthMm = 1.9,
+  taperStartFraction = 0.75,
+  thicknessMm = 1.36,
+  domeArchScale = 1.02,
+}) {
+  const scale = 0.1;
+  const rCenter = innerRadiusMm * scale;
+  const theta = uFrac * Math.PI * 2;
+  const distFromTop =
+    Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;
 
-        return shape;
-      }
+  const currentWidth = getBandWidthAtFraction(
+    distFromTop,
+    shoulderWidthMm,
+    bottomWidthMm,
+    taperStartFraction
+  );
 
-      function getBandWidthAtFraction(
-        distFromTopFraction,
+  const profileShape = buildTrueDomedBandShape(
+    currentWidth,
+    thicknessMm,
+    domeArchScale
+  );
+  const pts = profileShape.getSpacedPoints(56);
+  const idx = Math.min(
+    pts.length - 1,
+    Math.max(0, Math.round(vFrac * (pts.length - 1)))
+  );
+  const p = pts[idx];
+
+  const radiusAtPoint = rCenter + p.y * scale;
+  return new THREE.Vector3(
+    radiusAtPoint * Math.sin(theta),
+    radiusAtPoint * Math.cos(theta),
+    p.x * scale
+  );
+}
+
+function buildTaperedDomedBandGeometry({
+  innerRadiusMm = 8.45,
+  shoulderWidthMm = 2.2,
+  bottomWidthMm = 1.9,
+  taperStartFraction = 0.75,
+  thicknessMm = 1.36,
+  domeArchScale = 1.02,
+  radialSegments = 200,
+  profileSegments = 56,
+}) {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const scale = 0.1;
+  const rCenter = innerRadiusMm * scale;
+
+  for (let i = 0; i <= radialSegments; i++) {
+    const uFrac = i / radialSegments;
+    const theta = uFrac * Math.PI * 2;
+    const distFromTop =
+      Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;
+
+    const currentWidth = getBandWidthAtFraction(
+      distFromTop,
+      shoulderWidthMm,
+      bottomWidthMm,
+      taperStartFraction
+    );
+
+    const profileShape = buildTrueDomedBandShape(
+      currentWidth,
+      thicknessMm,
+      domeArchScale
+    );
+    const pts = profileShape.getSpacedPoints(profileSegments);
+
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+
+    for (let j = 0; j < pts.length; j++) {
+      const p = pts[j];
+      const radiusAtPoint = rCenter + p.y * scale;
+      const x = radiusAtPoint * sinT;
+      const y = radiusAtPoint * cosT;
+      const z = p.x * scale;
+
+      positions.push(x, y, z);
+      uvs.push(uFrac, j / Math.max(1, pts.length - 1));
+    }
+  }
+
+  const stride = profileSegments + 1;
+  for (let i = 0; i < radialSegments; i++) {
+    for (let j = 0; j < profileSegments; j++) {
+      const a = i * stride + j;
+      const b = (i + 1) * stride + j;
+      const c = (i + 1) * stride + (j + 1);
+      const d = i * stride + (j + 1);
+
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function buildEmeraldCutStoneGeometry(length = 1.38, width = 0.92, height = 0.44) {
+  const halfL = length / 2;
+  const halfW = width / 2;
+  const chamfer = Math.min(halfL, halfW) * 0.25;
+
+  const makeOctagon = (sx, sy) => {
+    const lx = halfL * sx;
+    const ly = halfW * sy;
+    const ch = chamfer * Math.min(sx, sy);
+    const s = new THREE.Shape();
+    s.moveTo(-lx + ch, -ly);
+    s.lineTo(lx - ch, -ly);
+    s.lineTo(lx, -ly + ch);
+    s.lineTo(lx, ly - ch);
+    s.lineTo(lx - ch, ly);
+    s.lineTo(-lx + ch, ly);
+    s.lineTo(-lx, ly - ch);
+    s.lineTo(-lx, -ly + ch);
+    s.closePath();
+    return s;
+  };
+
+  const levels = [
+    { y: -height * 0.5, scaleX: 0.44, scaleY: 0.44 },
+    { y: -height * 0.26, scaleX: 0.78, scaleY: 0.78 },
+    { y: -height * 0.04, scaleX: 1.0, scaleY: 1.0 },
+    { y: height * 0.14, scaleX: 0.9, scaleY: 0.89 },
+    { y: height * 0.3, scaleX: 0.78, scaleY: 0.76 },
+    { y: height * 0.44, scaleX: 0.67, scaleY: 0.64 },
+  ];
+
+  const allPos = [];
+  const allUvs = [];
+  const allIndices = [];
+  let vertexOffset = 0;
+
+  const ringPoints = levels.map((lvl) => {
+    const shape = makeOctagon(lvl.scaleX, lvl.scaleY);
+    const pts = shape.getSpacedPoints(64);
+    if (
+      pts.length > 1 &&
+      pts[0].distanceToSquared(pts[pts.length - 1]) < 1e-8
+    ) {
+      pts.pop();
+    }
+    return { y: lvl.y, pts };
+  });
+
+  const nPts = ringPoints[0].pts.length;
+
+  for (let l = 0; l < ringPoints.length; l++) {
+    const { y, pts } = ringPoints[l];
+    for (let p = 0; p < nPts; p++) {
+      const pt = pts[p];
+      allPos.push(pt.x, y, pt.y);
+      allUvs.push(p / nPts, l / (ringPoints.length - 1));
+    }
+  }
+
+  for (let l = 0; l < ringPoints.length - 1; l++) {
+    const rowA = vertexOffset + l * nPts;
+    const rowB = vertexOffset + (l + 1) * nPts;
+    for (let p = 0; p < nPts; p++) {
+      const pNext = (p + 1) % nPts;
+      const a = rowA + p;
+      const b = rowA + pNext;
+      const c = rowB + pNext;
+      const d = rowB + p;
+      allIndices.push(a, c, b);
+      allIndices.push(a, d, c);
+    }
+  }
+
+  const topCenterIdx = allPos.length / 3;
+  const topLvl = ringPoints[ringPoints.length - 1];
+  allPos.push(0, topLvl.y, 0);
+  allUvs.push(0.5, 1);
+  const topRow = vertexOffset + (ringPoints.length - 1) * nPts;
+  for (let p = 0; p < nPts; p++) {
+    const pNext = (p + 1) % nPts;
+    allIndices.push(topCenterIdx, topRow + p, topRow + pNext);
+  }
+
+  const botCenterIdx = allPos.length / 3;
+  const botLvl = ringPoints[0];
+  allPos.push(0, botLvl.y, 0);
+  allUvs.push(0.5, 0);
+  const botRow = vertexOffset;
+  for (let p = 0; p < nPts; p++) {
+    const pNext = (p + 1) % nPts;
+    allIndices.push(botCenterIdx, botRow + pNext, botRow + p);
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(allUvs, 2));
+  geom.setIndex(allIndices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function buildClawProngGeometry(cornerX, cornerZ) {
+  const signX = cornerX >= 0 ? 1 : -1;
+  const signZ = cornerZ >= 0 ? 1 : -1;
+
+  const p0 = new THREE.Vector3(cornerX * 1.03, -0.06, cornerZ * 1.03);
+  const p1 = new THREE.Vector3(cornerX * 1.01, 0.11, cornerZ * 1.01);
+  const p2 = new THREE.Vector3(
+    cornerX - signX * 0.035,
+    0.22,
+    cornerZ - signZ * 0.035
+  );
+  const p3 = new THREE.Vector3(
+    cornerX - signX * 0.085,
+    0.205,
+    cornerZ - signZ * 0.075
+  );
+
+  const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+  const geom = new THREE.TubeGeometry(curve, 24, 0.033, 14, false);
+
+  const pos = geom.attributes.position;
+  const v = new THREE.Vector3();
+  const cPt = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.min(1, Math.max(0, Math.floor(i / 15) / 24));
+    curve.getPointAt(t, cPt);
+    v.fromBufferAttribute(pos, i).sub(cPt);
+    const taperScale = THREE.MathUtils.lerp(1.12, 0.48, Math.pow(t, 1.35));
+    v.multiplyScalar(taperScale).add(cPt);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function buildBasketGalleryGeometry(length = 1.36, width = 0.9) {
+  const halfL = length / 2;
+  const halfW = width / 2;
+  const chamfer = Math.min(halfL, halfW) * 0.25;
+
+  const outerPts = [
+    new THREE.Vector3(-halfL + chamfer, 0, -halfW),
+    new THREE.Vector3(halfL - chamfer, 0, -halfW),
+    new THREE.Vector3(halfL, 0, -halfW + chamfer),
+    new THREE.Vector3(halfL, 0, halfW - chamfer),
+    new THREE.Vector3(halfL - chamfer, 0, halfW),
+    new THREE.Vector3(-halfL + chamfer, 0, halfW),
+    new THREE.Vector3(-halfL, 0, halfW - chamfer),
+    new THREE.Vector3(-halfL, 0, -halfW + chamfer),
+  ];
+
+  const closedCurve = new THREE.CatmullRomCurve3(outerPts, true, 'catmullrom', 0.15);
+  const railGeo = new THREE.TubeGeometry(closedCurve, 120, 0.026, 12, true);
+  railGeo.scale(1, 1.45, 1);
+  railGeo.computeVertexNormals();
+  return railGeo;
+}
+
+function createBrightCadStudioEnvironment(renderer) {
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  pmremGenerator.compileEquirectangularShader();
+
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0xf5f7fa);
+
+  const materials = [];
+  const panelGeo = new THREE.PlaneGeometry(20, 20);
+
+  const panels = [
+    { pos: [0, 14, 0], rot: [Math.PI / 2, 0, 0], color: 0xffffff },
+    { pos: [0, -12, 0], rot: [-Math.PI / 2, 0, 0], color: 0xeef2f6 },
+    { pos: [-14, 4, 6], look: [0, 0, 0], color: 0xf7f9fc },
+    { pos: [14, 4, 6], look: [0, 0, 0], color: 0xffffff },
+    { pos: [0, 5, -14], look: [0, 0, 0], color: 0xf2f5f9 },
+    { pos: [0, 3, 14], look: [0, 0, 0], color: 0xfafbfd },
+  ];
+
+  panels.forEach((cfg) => {
+    const mat = new THREE.MeshBasicMaterial({
+      color: cfg.color,
+      side: THREE.DoubleSide,
+    });
+    materials.push(mat);
+    const mesh = new THREE.Mesh(panelGeo, mat);
+    mesh.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+    if (cfg.rot) {
+      mesh.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
+    } else if (cfg.look) {
+      mesh.lookAt(cfg.look[0], cfg.look[1], cfg.look[2]);
+    }
+    envScene.add(mesh);
+  });
+
+  const rt = pmremGenerator.fromScene(envScene, 0.03);
+  panelGeo.dispose();
+  materials.forEach((m) => m.dispose());
+  pmremGenerator.dispose();
+  return rt.texture;
+}
+
+const MIN_ZOOM_RADIUS = 1.65;
+const MAX_ZOOM_RADIUS = 7.5;
+const DEFAULT_RADIUS = 3.45;
+
+const CAMERA_PRESETS = {
+  '3/4': {
+    label: '3/4 View',
+    position: [2.15, 1.42, 2.8],
+    target: [0, 0.12, 0],
+  },
+  top: {
+    label: 'Top-Down',
+    position: [0.01, 3.65, 0.42],
+    target: [0, 0.22, 0],
+  },
+  profile: {
+    label: 'Profile',
+    position: [3.2, 0.04, 0.02],
+    target: [0, -0.04, 0],
+  },
+};
+
+const CROSS_SECTION_CAMERA = {
+  position: [2.75, 0.16, 0.45],
+  target: [0, -0.06, 0],
+};
+
+function getTouchDistance(touches) {
+  if (!touches || touches.length < 2) return null;
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.hypot(dx, dy);
+}
+
+function RingVisualizerContent() {
+  const containerRef = useRef(null);
+  const stageWrapperRef = useRef(null);
+  const rendererRef = useRef(null);
+  const cameraRef = useRef(null);
+  const envTexRef = useRef(null);
+  const cutCapGroupRef = useRef(null);
+  const markerNodesRef = useRef({});
+  const lineNodesRef = useRef({});
+
+  const orbitRef = useRef({
+    isDragging: false,
+    prevX: 0,
+    prevY: 0,
+    pinchDistance: null,
+    spherical: new THREE.Spherical(DEFAULT_RADIUS, Math.PI * 0.39, Math.PI * 0.22),
+    target: new THREE.Vector3(0, 0.12, 0),
+    desiredSpherical: null,
+    desiredTarget: null,
+    spinRemaining: 0,
+  });
+
+  const shoulderWidthMm = 2.2;
+  const bottomWidthMm = 1.9;
+  const taperStartFraction = 0.75;
+  const bandThicknessMm = 1.36;
+  const domeArchScale = 1.02;
+
+  const [activeView, setActiveView] = useState('3/4');
+  const [crossSectionCut, setCrossSectionCut] = useState(false);
+  const [addMeasurements, setAddMeasurements] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const [webglError, setWebglError] = useState(null);
+
+  const crossSectionCutRef = useRef(false);
+  const addMeasurementsRef = useRef(false);
+  crossSectionCutRef.current = crossSectionCut;
+  addMeasurementsRef.current = addMeasurements;
+
+  const syncZoomIndicator = useCallback((radius) => {
+    const clamped = THREE.MathUtils.clamp(radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
+    const pct = Math.round((DEFAULT_RADIUS / clamped) * 100);
+    setZoomPercent(pct);
+  }, []);
+
+  const ringAnchorPoints = useMemo(() => {
+    const bandSpec = {
+      innerRadiusMm: 8.45,
+      shoulderWidthMm,
+      bottomWidthMm,
+      taperStartFraction,
+      thicknessMm: bandThicknessMm,
+      domeArchScale,
+    };
+
+    return {
+      shoulderAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.14, vFrac: 0.5 }),
+      taperAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.86, vFrac: 0.5 }),
+      flatInnerAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.0 }),
+      domeOuterAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.5 }),
+    };
+  }, [shoulderWidthMm, bottomWidthMm, taperStartFraction, bandThicknessMm, domeArchScale]);
+
+  const bandGeometry = useMemo(() => {
+    try {
+      return buildTaperedDomedBandGeometry({
+        innerRadiusMm: 8.45,
         shoulderWidthMm,
         bottomWidthMm,
-        taperStartFraction
-      ) {
-        if (distFromTopFraction <= taperStartFraction) {
-          return shoulderWidthMm;
-        }
-        const span = Math.max(0.001, 1 - taperStartFraction);
-        const rawT = Math.min(
-          1,
-          Math.max(0, (distFromTopFraction - taperStartFraction) / span)
-        );
-        const smoothT = rawT * rawT * (3 - 2 * rawT);
-        return THREE.MathUtils.lerp(shoulderWidthMm, bottomWidthMm, smoothT);
-      }
+        taperStartFraction,
+        thicknessMm: bandThicknessMm,
+        domeArchScale,
+        radialSegments: 200,
+        profileSegments: 56,
+      });
+    } catch {
+      return new THREE.TorusGeometry(0.845, 0.075, 24, 96);
+    }
+  }, [
+    shoulderWidthMm,
+    bottomWidthMm,
+    taperStartFraction,
+    bandThicknessMm,
+    domeArchScale,
+  ]);
 
-      function buildTaperedDShapeBandGeometry({
-        innerRadiusMm = 8.45,
-        shoulderWidthMm = 2.2,
-        bottomWidthMm = 2.2,
-        taperStartFraction = 0.75,
-        thicknessMm = 1.36,
-        dArcRatio = 0.72,
-        radialSegments = 200,
-        profileSegments = 64,
-      }) {
-        const positions = [];
-        const uvs = [];
-        const indices = [];
-        const scale = 0.1;
-        const rCenter = innerRadiusMm * scale;
+  useEffect(() => {
+    return () => {
+      bandGeometry.dispose();
+    };
+  }, [bandGeometry]);
 
-        for (let i = 0; i <= radialSegments; i++) {
-          const uFrac = i / radialSegments;
-          const theta = uFrac * Math.PI * 2;
-          const distFromTop =
-            Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;
+  const crossSectionCapGeometries = useMemo(() => {
+    try {
+      const scale = 0.1;
+      const rCenter = 8.45 * scale;
+      const caps = [];
 
-          const currentWidth = getBandWidthAtFraction(
-            distFromTop,
-            shoulderWidthMm,
-            bottomWidthMm,
-            taperStartFraction
-          );
+      const sections = [
+        { widthMm: shoulderWidthMm, signY: 1 },
+        { widthMm: bottomWidthMm, signY: -1 },
+      ];
 
-          const profileShape = buildTrueDShapeBandProfile(
-            currentWidth,
-            thicknessMm,
-            dArcRatio
-          );
-          const pts = profileShape.getSpacedPoints(profileSegments);
-
-          const sinT = Math.sin(theta);
-          const cosT = Math.cos(theta);
-
-          for (let j = 0; j < pts.length; j++) {
-            const p = pts[j];
-            const radiusAtPoint = rCenter + p.y * scale;
-            const x = radiusAtPoint * sinT;
-            const y = radiusAtPoint * cosT;
-            const z = p.x * scale;
-
-            positions.push(x, y, z);
-            uvs.push(uFrac, j / Math.max(1, pts.length - 1));
-          }
-        }
-
-        const stride = profileSegments + 1;
-        for (let i = 0; i < radialSegments; i++) {
-          for (let j = 0; j < profileSegments; j++) {
-            const a = i * stride + j;
-            const b = (i + 1) * stride + j;
-            const c = (i + 1) * stride + (j + 1);
-            const d = i * stride + (j + 1);
-
-            indices.push(a, b, d);
-            indices.push(b, c, d);
-          }
-        }
-
-        const geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-        geom.setIndex(indices);
-        geom.computeVertexNormals();
-        return geom;
-      }
-
-      function buildEmeraldCutStoneGeometry(length = 1.38, width = 0.92, height = 0.44) {
-        const halfL = length / 2;
-        const halfW = width / 2;
-        const chamfer = Math.min(halfL, halfW) * 0.25;
-
-        const makeOctagon = (sx, sy) => {
-          const lx = halfL * sx;
-          const ly = halfW * sy;
-          const ch = chamfer * Math.min(sx, sy);
-          const s = new THREE.Shape();
-          s.moveTo(-lx + ch, -ly);
-          s.lineTo(lx - ch, -ly);
-          s.lineTo(lx, -ly + ch);
-          s.lineTo(lx, ly - ch);
-          s.lineTo(lx - ch, ly);
-          s.lineTo(-lx + ch, ly);
-          s.lineTo(-lx, ly - ch);
-          s.lineTo(-lx, -ly + ch);
-          s.closePath();
-          return s;
-        };
-
-        const levels = [
-          { y: -height * 0.5, scaleX: 0.44, scaleY: 0.44 },
-          { y: -height * 0.26, scaleX: 0.78, scaleY: 0.78 },
-          { y: -height * 0.04, scaleX: 1.0, scaleY: 1.0 },
-          { y: height * 0.14, scaleX: 0.9, scaleY: 0.89 },
-          { y: height * 0.3, scaleX: 0.78, scaleY: 0.76 },
-          { y: height * 0.44, scaleX: 0.67, scaleY: 0.64 },
-        ];
-
-        const allPos = [];
-        const allUvs = [];
-        const allIndices = [];
-        let vertexOffset = 0;
-
-        const ringPoints = levels.map((lvl) => {
-          const shape = makeOctagon(lvl.scaleX, lvl.scaleY);
-          const pts = shape.getSpacedPoints(64);
-          if (
-            pts.length > 1 &&
-            pts[0].distanceToSquared(pts[pts.length - 1]) < 1e-8
-          ) {
-            pts.pop();
-          }
-          return { y: lvl.y, pts };
-        });
-
-        const nPts = ringPoints[0].pts.length;
-
-        for (let l = 0; l < ringPoints.length; l++) {
-          const { y, pts } = ringPoints[l];
-          for (let p = 0; p < nPts; p++) {
-            const pt = pts[p];
-            allPos.push(pt.x, y, pt.y);
-            allUvs.push(p / nPts, l / (ringPoints.length - 1));
-          }
-        }
-
-        for (let l = 0; l < ringPoints.length - 1; l++) {
-          const rowA = vertexOffset + l * nPts;
-          const rowB = vertexOffset + (l + 1) * nPts;
-          for (let p = 0; p < nPts; p++) {
-            const pNext = (p + 1) % nPts;
-            const a = rowA + p;
-            const b = rowA + pNext;
-            const c = rowB + pNext;
-            const d = rowB + p;
-            allIndices.push(a, c, b);
-            allIndices.push(a, d, c);
-          }
-        }
-
-        const topCenterIdx = allPos.length / 3;
-        const topLvl = ringPoints[ringPoints.length - 1];
-        allPos.push(0, topLvl.y, 0);
-        allUvs.push(0.5, 1);
-        const topRow = vertexOffset + (ringPoints.length - 1) * nPts;
-        for (let p = 0; p < nPts; p++) {
-          const pNext = (p + 1) % nPts;
-          allIndices.push(topCenterIdx, topRow + p, topRow + pNext);
-        }
-
-        const botCenterIdx = allPos.length / 3;
-        const botLvl = ringPoints[0];
-        allPos.push(0, botLvl.y, 0);
-        allUvs.push(0.5, 0);
-        const botRow = vertexOffset;
-        for (let p = 0; p < nPts; p++) {
-          const pNext = (p + 1) % nPts;
-          allIndices.push(botCenterIdx, botRow + pNext, botRow + p);
-        }
-
-        const geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));
-        geom.setAttribute('uv', new THREE.Float32BufferAttribute(allUvs, 2));
-        geom.setIndex(allIndices);
-        geom.computeVertexNormals();
-        return geom;
-      }
-
-      function buildClawProngGeometry(cornerX, cornerZ) {
-        const signX = cornerX >= 0 ? 1 : -1;
-        const signZ = cornerZ >= 0 ? 1 : -1;
-
-        const p0 = new THREE.Vector3(cornerX * 1.03, -0.06, cornerZ * 1.03);
-        const p1 = new THREE.Vector3(cornerX * 1.01, 0.11, cornerZ * 1.01);
-        const p2 = new THREE.Vector3(
-          cornerX - signX * 0.035,
-          0.22,
-          cornerZ - signZ * 0.035
-        );
-        const p3 = new THREE.Vector3(
-          cornerX - signX * 0.085,
-          0.205,
-          cornerZ - signZ * 0.075
-        );
-
-        const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
-        const geom = new THREE.TubeGeometry(curve, 24, 0.033, 14, false);
-
-        const pos = geom.attributes.position;
-        const v = new THREE.Vector3();
-        const cPt = new THREE.Vector3();
-        for (let i = 0; i < pos.count; i++) {
-          const t = Math.min(1, Math.max(0, Math.floor(i / 15) / 24));
-          curve.getPointAt(t, cPt);
-          v.fromBufferAttribute(pos, i).sub(cPt);
-          const taperScale = THREE.MathUtils.lerp(1.12, 0.48, Math.pow(t, 1.35));
-          v.multiplyScalar(taperScale).add(cPt);
-          pos.setXYZ(i, v.x, v.y, v.z);
-        }
-        pos.needsUpdate = true;
-        geom.computeVertexNormals();
-        return geom;
-      }
-
-      function buildBasketGalleryGeometry(length = 1.36, width = 0.9) {
-        const halfL = length / 2;
-        const halfW = width / 2;
-        const chamfer = Math.min(halfL, halfW) * 0.25;
-
-        const outerPts = [
-          new THREE.Vector3(-halfL + chamfer, 0, -halfW),
-          new THREE.Vector3(halfL - chamfer, 0, -halfW),
-          new THREE.Vector3(halfL, 0, -halfW + chamfer),
-          new THREE.Vector3(halfL, 0, halfW - chamfer),
-          new THREE.Vector3(halfL - chamfer, 0, halfW),
-          new THREE.Vector3(-halfL + chamfer, 0, halfW),
-          new THREE.Vector3(-halfL, 0, halfW - chamfer),
-          new THREE.Vector3(-halfL, 0, -halfW + chamfer),
-        ];
-
-        const closedCurve = new THREE.CatmullRomCurve3(outerPts, true, 'catmullrom', 0.15);
-        const railGeo = new THREE.TubeGeometry(closedCurve, 120, 0.026, 12, true);
-        railGeo.scale(1, 1.45, 1);
-        railGeo.computeVertexNormals();
-        return railGeo;
-      }
-
-      function createBrightCadStudioEnvironment(renderer) {
-        const pmremGenerator = new THREE.PMREMGenerator(renderer);
-        pmremGenerator.compileEquirectangularShader();
-
-        const envScene = new THREE.Scene();
-        envScene.background = new THREE.Color(0xf5f7fa);
-
-        const materials = [];
-        const panelGeo = new THREE.PlaneGeometry(20, 20);
-
-        const panels = [
-          { pos: [0, 14, 0], rot: [Math.PI / 2, 0, 0], color: 0xffffff },
-          { pos: [0, -12, 0], rot: [-Math.PI / 2, 0, 0], color: 0xeef2f6 },
-          { pos: [-14, 4, 6], look: [0, 0, 0], color: 0xf7f9fc },
-          { pos: [14, 4, 6], look: [0, 0, 0], color: 0xffffff },
-          { pos: [0, 5, -14], look: [0, 0, 0], color: 0xf2f5f9 },
-          { pos: [0, 3, 14], look: [0, 0, 0], color: 0xfafbfd },
-        ];
-
-        panels.forEach((cfg) => {
-          const mat = new THREE.MeshBasicMaterial({
-            color: cfg.color,
-            side: THREE.DoubleSide,
-          });
-          materials.push(mat);
-          const mesh = new THREE.Mesh(panelGeo, mat);
-          mesh.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
-          if (cfg.rot) {
-            mesh.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
-          } else if (cfg.look) {
-            mesh.lookAt(cfg.look[0], cfg.look[1], cfg.look[2]);
-          }
-          envScene.add(mesh);
-        });
-
-        const rt = pmremGenerator.fromScene(envScene, 0.03);
-        panelGeo.dispose();
-        materials.forEach((m) => m.dispose());
-        pmremGenerator.dispose();
-        return rt.texture;
-      }
-
-      function DShapeCrossSectionDiagram({ widthMm, thicknessMm, dArcRatio }) {
-        const svgW = 220;
-        const svgH = 92;
-        const padX = 20;
-        const bottomY = 66;
-        const topMaxY = 18;
-
-        const availW = svgW - padX * 2;
-        const availH = bottomY - topMaxY;
-
-        const halfW = widthMm / 2;
-        const arcHeightMm = thicknessMm * dArcRatio;
-
-        const maxRefMm = Math.max(widthMm * 0.62, thicknessMm * 1.15);
-        const pxPerMm = Math.min(availW / widthMm, availH / maxRefMm);
-
-        const halfSpanPx = halfW * pxPerMm;
-        const arcHeightPx = Math.max(8, arcHeightMm * pxPerMm);
-        const centerX = svgW / 2;
-
-        const leftX = centerX - halfSpanPx;
-        const rightX = centerX + halfSpanPx;
-
-        const arcSteps = 40;
-        const arcPoints = [];
-        for (let i = 0; i <= arcSteps; i++) {
-          const angle = (i / arcSteps) * Math.PI;
-          const x = centerX + halfSpanPx * Math.cos(angle);
-          const y = bottomY - arcHeightPx * Math.sin(angle);
-          arcPoints.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
-        }
-
-        const fillPath = [
-          `M ${leftX.toFixed(1)} ${bottomY.toFixed(1)}`,
-          ...arcPoints.slice(1),
-          `L ${leftX.toFixed(1)} ${bottomY.toFixed(1)}`,
-          'Z',
-        ].join(' ');
-
-        const dArcStrokePath = arcPoints.join(' ');
-
-        return (
-          <div className="mt-2.5 rounded-xl border border-stone-200 bg-stone-50 p-2">
-            <svg
-              viewBox={`0 0 ${svgW} ${svgH}`}
-              width="100%"
-              height="92"
-              role="img"
-              aria-label="2D cross-section diagram of D-shape band with flat inner wall and D-arc"
-            >
-              <line
-                x1={padX}
-                y1={(bottomY - thicknessMm * pxPerMm).toFixed(1)}
-                x2={svgW - padX}
-                y2={(bottomY - thicknessMm * pxPerMm).toFixed(1)}
-                stroke="#cbd5e1"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-              />
-
-              <path
-                d={fillPath}
-                fill="#e6b832"
-                fillOpacity="0.35"
-                stroke="none"
-              />
-
-              <path
-                d={dArcStrokePath}
-                fill="none"
-                stroke="#b45309"
-                strokeWidth="2.25"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              <line
-                x1={leftX.toFixed(1)}
-                y1={bottomY.toFixed(1)}
-                x2={rightX.toFixed(1)}
-                y2={bottomY.toFixed(1)}
-                stroke="#1c1917"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-
-              <text
-                x={centerX}
-                y="11"
-                textAnchor="middle"
-                fill="#92400e"
-                fontSize="9"
-                fontWeight="600"
-              >
-                D-Arc ({arcHeightMm.toFixed(2)}mm)
-              </text>
-              <text
-                x={centerX}
-                y="80"
-                textAnchor="middle"
-                fill="#44403c"
-                fontSize="9"
-                fontWeight="500"
-              >
-                Flat Inner Wall ({widthMm.toFixed(1)}mm)
-              </text>
-            </svg>
-          </div>
-        );
-      }
-
-      const MIN_ZOOM_RADIUS = 1.65;
-      const MAX_ZOOM_RADIUS = 7.5;
-      const DEFAULT_RADIUS = 3.45;
-
-      const CAMERA_PRESETS = {
-        '3/4': {
-          label: '3/4 View',
-          position: [2.15, 1.42, 2.8],
-          target: [0, 0.12, 0],
-        },
-        top: {
-          label: 'Top-Down',
-          position: [0.01, 3.65, 0.42],
-          target: [0, 0.22, 0],
-        },
-        profile: {
-          label: 'Profile',
-          position: [3.2, 0.04, 0.02],
-          target: [0, -0.04, 0],
-        },
-      };
-
-      const CROSS_SECTION_CAMERA = {
-        position: [2.75, 0.16, 0.45],
-        target: [0, -0.06, 0],
-      };
-
-      function getTouchDistance(touches) {
-        if (!touches || touches.length < 2) return null;
-        const dx = touches[0].clientX - touches[1].clientX;
-        const dy = touches[0].clientY - touches[1].clientY;
-        return Math.hypot(dx, dy);
-      }
-
-      function RingVisualizerContent() {
-        const containerRef = useRef(null);
-        const stageWrapperRef = useRef(null);
-        const rendererRef = useRef(null);
-        const cameraRef = useRef(null);
-        const envTexRef = useRef(null);
-        const cutCapGroupRef = useRef(null);
-
-        const orbitRef = useRef({
-          isDragging: false,
-          prevX: 0,
-          prevY: 0,
-          pinchDistance: null,
-          spherical: new THREE.Spherical(DEFAULT_RADIUS, Math.PI * 0.39, Math.PI * 0.22),
-          target: new THREE.Vector3(0, 0.12, 0),
-          desiredSpherical: null,
-          desiredTarget: null,
-          spinRemaining: 0,
-        });
-
-        const shoulderWidthMm = 2.2;
-        const bottomWidthMm = 2.2;
-        const taperStartFraction = 0.75;
-        const bandThicknessMm = 1.36;
-
-        const [dArcRatio, setDArcRatio] = useState(0.72);
-        const [showProfileControls, setShowProfileControls] = useState(true);
-        const [activeView, setActiveView] = useState('3/4');
-        const [crossSectionCut, setCrossSectionCut] = useState(false);
-        const [zoomPercent, setZoomPercent] = useState(100);
-        const [webglError, setWebglError] = useState(null);
-
-        const crossSectionCutRef = useRef(false);
-        crossSectionCutRef.current = crossSectionCut;
-
-        const syncZoomIndicator = useCallback((radius) => {
-          const clamped = THREE.MathUtils.clamp(radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
-          const pct = Math.round((DEFAULT_RADIUS / clamped) * 100);
-          setZoomPercent(pct);
-        }, []);
-
-        const bandGeometry = useMemo(() => {
-          try {
-            return buildTaperedDShapeBandGeometry({
-              innerRadiusMm: 8.45,
-              shoulderWidthMm,
-              bottomWidthMm,
-              taperStartFraction,
-              thicknessMm: bandThicknessMm,
-              dArcRatio,
-              radialSegments: 200,
-              profileSegments: 64,
-            });
-          } catch {
-            return new THREE.TorusGeometry(0.845, 0.075, 24, 96);
-          }
-        }, [
-          shoulderWidthMm,
-          bottomWidthMm,
-          taperStartFraction,
+      sections.forEach(({ widthMm, signY }) => {
+        const dShape = buildTrueDomedBandShape(
+          widthMm,
           bandThicknessMm,
-          dArcRatio,
-        ]);
+          domeArchScale
+        );
+        const pts = dShape.getSpacedPoints(56);
 
-        useEffect(() => {
-          return () => {
-            bandGeometry.dispose();
-          };
-        }, [bandGeometry]);
-
-        const crossSectionCapGeometries = useMemo(() => {
-          try {
-            const scale = 0.1;
-            const rCenter = 8.45 * scale;
-            const caps = [];
-
-            const sections = [
-              { widthMm: shoulderWidthMm, signY: 1 },
-              { widthMm: bottomWidthMm, signY: -1 },
-            ];
-
-            sections.forEach(({ widthMm, signY }) => {
-              const dShape = buildTrueDShapeBandProfile(
-                widthMm,
-                bandThicknessMm,
-                dArcRatio
-              );
-              const pts = dShape.getSpacedPoints(64);
-
-              const capShape = new THREE.Shape();
-              pts.forEach((p, idx) => {
-                const zCoord = p.x * scale * signY;
-                const yCoord = (rCenter + p.y * scale) * signY;
-                if (idx === 0) {
-                  capShape.moveTo(zCoord, yCoord);
-                } else {
-                  capShape.lineTo(zCoord, yCoord);
-                }
-              });
-              capShape.closePath();
-
-              const capGeo = new THREE.ShapeGeometry(capShape);
-              capGeo.rotateY(Math.PI / 2);
-              caps.push(capGeo);
-            });
-
-            return caps;
-          } catch {
-            return [];
+        const capShape = new THREE.Shape();
+        pts.forEach((p, idx) => {
+          const zCoord = p.x * scale * signY;
+          const yCoord = (rCenter + p.y * scale) * signY;
+          if (idx === 0) {
+            capShape.moveTo(zCoord, yCoord);
+          } else {
+            capShape.lineTo(zCoord, yCoord);
           }
-        }, [shoulderWidthMm, bottomWidthMm, bandThicknessMm, dArcRatio]);
+        });
+        capShape.closePath();
 
-        useEffect(() => {
-          return () => {
-            crossSectionCapGeometries.forEach((g) => g.dispose());
-          };
-        }, [crossSectionCapGeometries]);
+        const capGeo = new THREE.ShapeGeometry(capShape);
+        capGeo.rotateY(Math.PI / 2);
+        caps.push(capGeo);
+      });
 
-        useEffect(() => {
-          const renderer = rendererRef.current;
-          const capGroup = cutCapGroupRef.current;
-          if (!renderer) return;
-          renderer.localClippingEnabled = crossSectionCut;
-          if (capGroup) {
-            capGroup.visible = crossSectionCut;
-          }
-        }, [crossSectionCut]);
+      return caps;
+    } catch {
+      return [];
+    }
+  }, [shoulderWidthMm, bottomWidthMm, bandThicknessMm, domeArchScale]);
 
-        const animateCameraTo = useCallback((posArr, targetArr, spinAngle = 0) => {
-          const targetVec = new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]);
-          const offset = new THREE.Vector3(posArr[0], posArr[1], posArr[2]).sub(
-            targetVec
-          );
-          const sph = new THREE.Spherical().setFromVector3(offset);
-          sph.phi = THREE.MathUtils.clamp(sph.phi, 0.14, Math.PI - 0.14);
-          sph.radius = THREE.MathUtils.clamp(sph.radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
+  useEffect(() => {
+    return () => {
+      crossSectionCapGeometries.forEach((g) => g.dispose());
+    };
+  }, [crossSectionCapGeometries]);
 
-          orbitRef.current.desiredSpherical = sph;
-          orbitRef.current.desiredTarget = targetVec;
-          orbitRef.current.spinRemaining = spinAngle;
-        }, []);
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    const capGroup = cutCapGroupRef.current;
+    if (!renderer) return;
+    renderer.localClippingEnabled = crossSectionCut;
+    if (capGroup) {
+      capGroup.visible = crossSectionCut;
+    }
+  }, [crossSectionCut]);
 
-        const applyZoomStep = useCallback(
-          (factor) => {
-            const state = orbitRef.current;
-            const baseRadius = state.desiredSpherical
-              ? state.desiredSpherical.radius
-              : state.spherical.radius;
-            const nextRadius = THREE.MathUtils.clamp(
-              baseRadius * factor,
+  const animateCameraTo = useCallback((posArr, targetArr, spinAngle = 0) => {
+    const targetVec = new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]);
+    const offset = new THREE.Vector3(posArr[0], posArr[1], posArr[2]).sub(
+      targetVec
+    );
+    const sph = new THREE.Spherical().setFromVector3(offset);
+    sph.phi = THREE.MathUtils.clamp(sph.phi, 0.14, Math.PI - 0.14);
+    sph.radius = THREE.MathUtils.clamp(sph.radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
+
+    orbitRef.current.desiredSpherical = sph;
+    orbitRef.current.desiredTarget = targetVec;
+    orbitRef.current.spinRemaining = spinAngle;
+  }, []);
+
+  const applyZoomStep = useCallback(
+    (factor) => {
+      const state = orbitRef.current;
+      const baseRadius = state.desiredSpherical
+        ? state.desiredSpherical.radius
+        : state.spherical.radius;
+      const nextRadius = THREE.MathUtils.clamp(
+        baseRadius * factor,
+        MIN_ZOOM_RADIUS,
+        MAX_ZOOM_RADIUS
+      );
+
+      if (state.desiredSpherical) {
+        state.desiredSpherical.radius = nextRadius;
+      } else {
+        state.spherical.radius = nextRadius;
+      }
+      syncZoomIndicator(nextRadius);
+    },
+    [syncZoomIndicator]
+  );
+
+  const handleResetZoom = useCallback(() => {
+    const state = orbitRef.current;
+    if (state.desiredSpherical) {
+      state.desiredSpherical.radius = DEFAULT_RADIUS;
+    } else {
+      state.spherical.radius = DEFAULT_RADIUS;
+    }
+    syncZoomIndicator(DEFAULT_RADIUS);
+  }, [syncZoomIndicator]);
+
+  const handleSelectView = useCallback(
+    (viewKey) => {
+      if (viewKey === 'cross-section') {
+        setActiveView('cross-section');
+        setCrossSectionCut(true);
+        animateCameraTo(
+          CROSS_SECTION_CAMERA.position,
+          CROSS_SECTION_CAMERA.target,
+          0
+        );
+        return;
+      }
+
+      const preset = CAMERA_PRESETS[viewKey];
+      if (!preset) return;
+      setActiveView(viewKey);
+      setCrossSectionCut(false);
+      animateCameraTo(
+        preset.position,
+        preset.target,
+        viewKey === 'profile' ? Math.PI * 2 : 0
+      );
+    },
+    [animateCameraTo]
+  );
+
+  const handleFullscreen = useCallback(() => {
+    const el = stageWrapperRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      el.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let animationFrameId = null;
+    let renderer = null;
+    let contextLostHandler = null;
+    let resizeObserver = null;
+    let lastReportedZoom = -1;
+
+    const disposableGeos = [];
+    const disposableMats = [];
+
+    try {
+      const testCanvas = document.createElement('canvas');
+      const gl =
+        testCanvas.getContext('webgl2') ||
+        testCanvas.getContext('webgl') ||
+        testCanvas.getContext('experimental-webgl');
+
+      if (!gl) {
+        setWebglError('WebGL is not supported or is disabled in this browser.');
+        return;
+      }
+
+      const width = Math.max(320, container.clientWidth || 800);
+      const height = Math.max(320, container.clientHeight || 540);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf4f6f9);
+
+      const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
+      cameraRef.current = camera;
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'default',
+      });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.localClippingEnabled = crossSectionCutRef.current;
+      rendererRef.current = renderer;
+
+      contextLostHandler = (event) => {
+        event.preventDefault();
+        setWebglError(
+          'WebGL rendering context was interrupted. Click Reset to restore the 3D view.'
+        );
+      };
+      renderer.domElement.addEventListener(
+        'webglcontextlost',
+        contextLostHandler,
+        false
+      );
+
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
+      container.appendChild(renderer.domElement);
+
+      const envTex = createBrightCadStudioEnvironment(renderer);
+      envTexRef.current = envTex;
+      scene.environment = envTex;
+
+      const stepFacetTex = createEmeraldStepFacetTexture();
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.95);
+      keyLight.position.set(4.0, 6.4, 5.0);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 18;
+      const bound = 2.6;
+      keyLight.shadow.camera.left = -bound;
+      keyLight.shadow.camera.right = bound;
+      keyLight.shadow.camera.top = bound;
+      keyLight.shadow.camera.bottom = -bound;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xeef5ff, 1.05);
+      fillLight.position.set(-4.5, 2.8, 3.0);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xfff1c6, 0.85);
+      rimLight.position.set(0, -2.5, -4.2);
+      scene.add(rimLight);
+
+      const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0);
+
+      const ringAssembly = new THREE.Group();
+      ringAssembly.name = 'CustomEngagementRing';
+      scene.add(ringAssembly);
+
+      const goldBandMat = new THREE.MeshStandardMaterial({
+        color: 0xe6b832,
+        metalness: 0.9,
+        roughness: 0.19,
+        envMapIntensity: 1.35,
+        clippingPlanes: [clipPlane],
+        clipShadows: true,
+        side: THREE.DoubleSide,
+      });
+      disposableMats.push(goldBandMat);
+
+      const bandMesh = new THREE.Mesh(bandGeometry, goldBandMat);
+      bandMesh.castShadow = true;
+      bandMesh.receiveShadow = true;
+      ringAssembly.add(bandMesh);
+
+      const cutCapMat = new THREE.MeshStandardMaterial({
+        color: 0xcf8f13,
+        metalness: 0.88,
+        roughness: 0.24,
+        envMapIntensity: 1.25,
+        side: THREE.DoubleSide,
+      });
+      disposableMats.push(cutCapMat);
+
+      const cutCapGroup = new THREE.Group();
+      cutCapGroup.visible = crossSectionCutRef.current;
+      cutCapGroupRef.current = cutCapGroup;
+
+      crossSectionCapGeometries.forEach((capGeo) => {
+        const capMesh = new THREE.Mesh(capGeo, cutCapMat);
+        cutCapGroup.add(capMesh);
+      });
+      ringAssembly.add(cutCapGroup);
+
+      const whiteMetalMat = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        metalness: 0.93,
+        roughness: 0.14,
+        envMapIntensity: 1.55,
+      });
+      disposableMats.push(whiteMetalMat);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.96, 0);
+      ringAssembly.add(headGroup);
+
+      const galleryGeo = buildBasketGalleryGeometry(1.36, 0.9);
+      disposableGeos.push(galleryGeo);
+      const galleryMesh = new THREE.Mesh(galleryGeo, whiteMetalMat);
+      galleryMesh.position.set(0, 0.13, 0);
+      galleryMesh.castShadow = true;
+      galleryMesh.receiveShadow = true;
+      headGroup.add(galleryMesh);
+
+      const collarGeo = new THREE.CylinderGeometry(0.16, 0.13, 0.12, 24);
+      disposableGeos.push(collarGeo);
+      const collarMesh = new THREE.Mesh(collarGeo, whiteMetalMat);
+      collarMesh.scale.set(2.3, 1.0, 1.55);
+      collarMesh.position.set(0, 0.03, 0);
+      collarMesh.castShadow = true;
+      headGroup.add(collarMesh);
+
+      const shoulderStrutGeo = new THREE.CylinderGeometry(0.034, 0.052, 0.24, 16);
+      disposableGeos.push(shoulderStrutGeo);
+      [-0.52, 0.52].forEach((sx) => {
+        const strut = new THREE.Mesh(shoulderStrutGeo, goldBandMat);
+        strut.position.set(sx, 0.04, 0);
+        strut.rotation.z = sx > 0 ? 0.26 : -0.26;
+        strut.castShadow = true;
+        headGroup.add(strut);
+      });
+
+      const cornerL = 0.62;
+      const cornerW = 0.39;
+      const corners = [
+        [-cornerL, -cornerW],
+        [cornerL, -cornerW],
+        [-cornerL, cornerW],
+        [cornerL, cornerW],
+      ];
+
+      corners.forEach(([cx, cz]) => {
+        const pGeo = buildClawProngGeometry(cx, cz);
+        disposableGeos.push(pGeo);
+        const prongMesh = new THREE.Mesh(pGeo, whiteMetalMat);
+        prongMesh.position.set(0, 0.12, 0);
+        prongMesh.castShadow = true;
+        headGroup.add(prongMesh);
+      });
+
+      const diamondGeo = buildEmeraldCutStoneGeometry(1.38, 0.92, 0.44);
+      disposableGeos.push(diamondGeo);
+      const diamondMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        map: stepFacetTex,
+        bumpMap: stepFacetTex,
+        bumpScale: 0.015,
+        metalness: 0.04,
+        roughness: 0.03,
+        transmission: 0.84,
+        transparent: true,
+        opacity: 0.97,
+        ior: 2.417,
+        thickness: 0.9,
+        reflectivity: 1.0,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
+        envMapIntensity: 2.1,
+      });
+      disposableMats.push(diamondMat);
+
+      const diamondMesh = new THREE.Mesh(diamondGeo, diamondMat);
+      diamondMesh.position.set(0, 0.27, 0);
+      diamondMesh.castShadow = true;
+      headGroup.add(diamondMesh);
+
+      const edgeGeo = new THREE.EdgesGeometry(diamondGeo, 18);
+      disposableGeos.push(edgeGeo);
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.78,
+      });
+      disposableMats.push(edgeMat);
+      const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
+      edgeLines.position.set(0, 0.27, 0);
+      headGroup.add(edgeLines);
+
+      const stageGeo = new THREE.CircleGeometry(6.5, 64);
+      disposableGeos.push(stageGeo);
+      const stageMat = new THREE.MeshStandardMaterial({
+        color: 0xf0f3f7,
+        roughness: 0.9,
+        metalness: 0.02,
+      });
+      disposableMats.push(stageMat);
+      const stageMesh = new THREE.Mesh(stageGeo, stageMat);
+      stageMesh.rotation.x = -Math.PI / 2;
+      stageMesh.position.y = -1.16;
+      stageMesh.receiveShadow = true;
+      scene.add(stageMesh);
+
+      const handleResize = () => {
+        if (!container || !renderer || !camera) return;
+        const w = Math.max(320, container.clientWidth || 800);
+        const h = Math.max(320, container.clientHeight || 540);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      };
+
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(container);
+
+      const domEl = renderer.domElement;
+
+      const onPointerDown = (e) => {
+        orbitRef.current.isDragging = true;
+        orbitRef.current.prevX = e.clientX;
+        orbitRef.current.prevY = e.clientY;
+        orbitRef.current.desiredSpherical = null;
+        orbitRef.current.desiredTarget = null;
+        orbitRef.current.spinRemaining = 0;
+      };
+
+      const onPointerMove = (e) => {
+        if (!orbitRef.current.isDragging) return;
+        const dx = e.clientX - orbitRef.current.prevX;
+        const dy = e.clientY - orbitRef.current.prevY;
+        orbitRef.current.prevX = e.clientX;
+        orbitRef.current.prevY = e.clientY;
+
+        const sph = orbitRef.current.spherical;
+        sph.theta -= dx * 0.0075;
+        sph.phi = THREE.MathUtils.clamp(
+          sph.phi - dy * 0.0075,
+          0.14,
+          Math.PI - 0.14
+        );
+      };
+
+      const onPointerUp = () => {
+        orbitRef.current.isDragging = false;
+      };
+
+      const onWheel = (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.08 : 0.92;
+        const sph = orbitRef.current.desiredSpherical || orbitRef.current.spherical;
+        sph.radius = THREE.MathUtils.clamp(
+          sph.radius * factor,
+          MIN_ZOOM_RADIUS,
+          MAX_ZOOM_RADIUS
+        );
+      };
+
+      const onTouchStart = (e) => {
+        if (e.touches.length === 2) {
+          orbitRef.current.pinchDistance = getTouchDistance(e.touches);
+        }
+      };
+
+      const onTouchMove = (e) => {
+        if (e.touches.length === 2 && orbitRef.current.pinchDistance) {
+          const dist = getTouchDistance(e.touches);
+          if (dist) {
+            const scale = orbitRef.current.pinchDistance / dist;
+            orbitRef.current.pinchDistance = dist;
+            const sph =
+              orbitRef.current.desiredSpherical || orbitRef.current.spherical;
+            sph.radius = THREE.MathUtils.clamp(
+              sph.radius * scale,
               MIN_ZOOM_RADIUS,
               MAX_ZOOM_RADIUS
             );
-
-            if (state.desiredSpherical) {
-              state.desiredSpherical.radius = nextRadius;
-            } else {
-              state.spherical.radius = nextRadius;
-            }
-            syncZoomIndicator(nextRadius);
-          },
-          [syncZoomIndicator]
-        );
-
-        const handleResetZoom = useCallback(() => {
-          const state = orbitRef.current;
-          if (state.desiredSpherical) {
-            state.desiredSpherical.radius = DEFAULT_RADIUS;
-          } else {
-            state.spherical.radius = DEFAULT_RADIUS;
           }
-          syncZoomIndicator(DEFAULT_RADIUS);
-        }, [syncZoomIndicator]);
+        }
+      };
 
-        const handleSelectView = useCallback(
-          (viewKey) => {
-            if (viewKey === 'cross-section') {
-              setActiveView('cross-section');
-              setCrossSectionCut(true);
-              animateCameraTo(
-                CROSS_SECTION_CAMERA.position,
-                CROSS_SECTION_CAMERA.target,
-                0
-              );
-              return;
-            }
+      const onTouchEnd = () => {
+        orbitRef.current.pinchDistance = null;
+      };
 
-            const preset = CAMERA_PRESETS[viewKey];
-            if (!preset) return;
-            setActiveView(viewKey);
-            setCrossSectionCut(false);
-            animateCameraTo(
-              preset.position,
-              preset.target,
-              viewKey === 'profile' ? Math.PI * 2 : 0
-            );
-          },
-          [animateCameraTo]
-        );
+      domEl.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      domEl.addEventListener('wheel', onWheel, { passive: false });
+      domEl.addEventListener('touchstart', onTouchStart, { passive: true });
+      domEl.addEventListener('touchmove', onTouchMove, { passive: true });
+      domEl.addEventListener('touchend', onTouchEnd);
 
-        const handleFullscreen = useCallback(() => {
-          const el = stageWrapperRef.current;
+      const projectedVec = new THREE.Vector3();
+      const offsetVec = new THREE.Vector3();
+
+      const updateMeasurementOverlays = () => {
+        const show = addMeasurementsRef.current;
+        const w = domEl.clientWidth || width;
+        const h = domEl.clientHeight || height;
+
+        const anchors = [
+          { key: 'shoulder', pt: ringAnchorPoints.shoulderAnchor },
+          { key: 'taper', pt: ringAnchorPoints.taperAnchor },
+          { key: 'inner', pt: ringAnchorPoints.flatInnerAnchor },
+          { key: 'dome', pt: ringAnchorPoints.domeOuterAnchor },
+        ];
+
+        anchors.forEach(({ key, pt }) => {
+          const el = markerNodesRef.current[key];
           if (!el) return;
-          if (document.fullscreenElement) {
-            document.exitFullscreen?.().catch(() => {});
+          if (!show) {
+            el.style.display = 'none';
+            return;
+          }
+          projectedVec.copy(pt).project(camera);
+          const x = (projectedVec.x * 0.5 + 0.5) * w;
+          const y = (-projectedVec.y * 0.5 + 0.5) * h;
+          const visible = projectedVec.z < 1;
+          el.style.display = visible ? 'flex' : 'none';
+          el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        });
+      };
+
+      const animate = () => {
+        animationFrameId = requestAnimationFrame(animate);
+        const state = orbitRef.current;
+
+        if (state.desiredSpherical) {
+          state.spherical.radius = THREE.MathUtils.lerp(
+            state.spherical.radius,
+            state.desiredSpherical.radius,
+            0.12
+          );
+          state.spherical.phi = THREE.MathUtils.lerp(
+            state.spherical.phi,
+            state.desiredSpherical.phi,
+            0.12
+          );
+
+          let deltaTheta = state.desiredSpherical.theta - state.spherical.theta;
+          deltaTheta = Math.atan2(Math.sin(deltaTheta), Math.cos(deltaTheta));
+          if (Math.abs(state.spinRemaining) > 0.001) {
+            const step = state.spinRemaining * 0.14;
+            state.spherical.theta += step;
+            state.spinRemaining -= step;
           } else {
-            el.requestFullscreen?.().catch(() => {});
+            state.spherical.theta += deltaTheta * 0.12;
           }
-        }, []);
-
-        useEffect(() => {
-          const container = containerRef.current;
-          if (!container) return;
-
-          let animationFrameId = null;
-          let renderer = null;
-          let contextLostHandler = null;
-          let resizeObserver = null;
-          let lastReportedZoom = -1;
-
-          const disposableGeos = [];
-          const disposableMats = [];
-
-          try {
-            if (!THREE) {
-              setWebglError('Three.js failed to load.');
-              return;
-            }
-
-            const testCanvas = document.createElement('canvas');
-            const gl =
-              testCanvas.getContext('webgl2') ||
-              testCanvas.getContext('webgl') ||
-              testCanvas.getContext('experimental-webgl');
-
-            if (!gl) {
-              setWebglError('WebGL is not supported or is disabled in this browser.');
-              return;
-            }
-
-            const width = Math.max(320, container.clientWidth || 800);
-            const height = Math.max(320, container.clientHeight || 540);
-
-            const scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xf4f6f9);
-
-            const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
-            cameraRef.current = camera;
-
-            renderer = new THREE.WebGLRenderer({
-              antialias: true,
-              powerPreference: 'default',
-            });
-            renderer.setSize(width, height);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.05;
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            renderer.localClippingEnabled = crossSectionCutRef.current;
-            rendererRef.current = renderer;
-
-            contextLostHandler = (event) => {
-              event.preventDefault();
-              setWebglError(
-                'WebGL rendering context was interrupted. Click Reset to restore the 3D view.'
-              );
-            };
-            renderer.domElement.addEventListener(
-              'webglcontextlost',
-              contextLostHandler,
-              false
-            );
-
-            while (container.firstChild) {
-              container.removeChild(container.firstChild);
-            }
-            container.appendChild(renderer.domElement);
-
-            const envTex = createBrightCadStudioEnvironment(renderer);
-            envTexRef.current = envTex;
-            scene.environment = envTex;
-
-            const stepFacetTex = createEmeraldStepFacetTexture();
-
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
-            scene.add(ambientLight);
-
-            const keyLight = new THREE.DirectionalLight(0xffffff, 1.95);
-            keyLight.position.set(4.0, 6.4, 5.0);
-            keyLight.castShadow = true;
-            keyLight.shadow.mapSize.width = 1024;
-            keyLight.shadow.mapSize.height = 1024;
-            keyLight.shadow.camera.near = 1;
-            keyLight.shadow.camera.far = 18;
-            const bound = 2.6;
-            keyLight.shadow.camera.left = -bound;
-            keyLight.shadow.camera.right = bound;
-            keyLight.shadow.camera.top = bound;
-            keyLight.shadow.camera.bottom = -bound;
-            keyLight.shadow.bias = -0.0005;
-            scene.add(keyLight);
-
-            const fillLight = new THREE.DirectionalLight(0xeef5ff, 1.05);
-            fillLight.position.set(-4.5, 2.8, 3.0);
-            scene.add(fillLight);
-
-            const rimLight = new THREE.DirectionalLight(0xfff1c6, 0.85);
-            rimLight.position.set(0, -2.5, -4.2);
-            scene.add(rimLight);
-
-            const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0);
-
-            const ringAssembly = new THREE.Group();
-            ringAssembly.name = 'CustomEngagementRing';
-            scene.add(ringAssembly);
-
-            const goldBandMat = new THREE.MeshStandardMaterial({
-              color: 0xe6b832,
-              metalness: 0.9,
-              roughness: 0.19,
-              envMapIntensity: 1.35,
-              clippingPlanes: [clipPlane],
-              clipShadows: true,
-              side: THREE.DoubleSide,
-            });
-            disposableMats.push(goldBandMat);
-
-            const bandMesh = new THREE.Mesh(bandGeometry, goldBandMat);
-            bandMesh.castShadow = true;
-            bandMesh.receiveShadow = true;
-            ringAssembly.add(bandMesh);
-
-            const cutCapMat = new THREE.MeshStandardMaterial({
-              color: 0xcf8f13,
-              metalness: 0.88,
-              roughness: 0.24,
-              envMapIntensity: 1.25,
-              side: THREE.DoubleSide,
-            });
-            disposableMats.push(cutCapMat);
-
-            const cutCapGroup = new THREE.Group();
-            cutCapGroup.visible = crossSectionCutRef.current;
-            cutCapGroupRef.current = cutCapGroup;
-
-            crossSectionCapGeometries.forEach((capGeo) => {
-              const capMesh = new THREE.Mesh(capGeo, cutCapMat);
-              cutCapGroup.add(capMesh);
-            });
-            ringAssembly.add(cutCapGroup);
-
-            const whiteMetalMat = new THREE.MeshStandardMaterial({
-              color: 0xf1f5f9,
-              metalness: 0.93,
-              roughness: 0.14,
-              envMapIntensity: 1.55,
-            });
-            disposableMats.push(whiteMetalMat);
-
-            const headGroup = new THREE.Group();
-            headGroup.position.set(0, 0.96, 0);
-            ringAssembly.add(headGroup);
-
-            const galleryGeo = buildBasketGalleryGeometry(1.36, 0.9);
-            disposableGeos.push(galleryGeo);
-            const galleryMesh = new THREE.Mesh(galleryGeo, whiteMetalMat);
-            galleryMesh.position.set(0, 0.13, 0);
-            galleryMesh.castShadow = true;
-            galleryMesh.receiveShadow = true;
-            headGroup.add(galleryMesh);
-
-            const collarGeo = new THREE.CylinderGeometry(0.16, 0.13, 0.12, 24);
-            disposableGeos.push(collarGeo);
-            const collarMesh = new THREE.Mesh(collarGeo, whiteMetalMat);
-            collarMesh.scale.set(2.3, 1.0, 1.55);
-            collarMesh.position.set(0, 0.03, 0);
-            collarMesh.castShadow = true;
-            headGroup.add(collarMesh);
-
-            const shoulderStrutGeo = new THREE.CylinderGeometry(0.034, 0.052, 0.24, 16);
-            disposableGeos.push(shoulderStrutGeo);
-            [-0.52, 0.52].forEach((sx) => {
-              const strut = new THREE.Mesh(shoulderStrutGeo, goldBandMat);
-              strut.position.set(sx, 0.04, 0);
-              strut.rotation.z = sx > 0 ? 0.26 : -0.26;
-              strut.castShadow = true;
-              headGroup.add(strut);
-            });
-
-            const cornerL = 0.62;
-            const cornerW = 0.39;
-            const corners = [
-              [-cornerL, -cornerW],
-              [cornerL, -cornerW],
-              [-cornerL, cornerW],
-              [cornerL, cornerW],
-            ];
-
-            corners.forEach(([cx, cz]) => {
-              const pGeo = buildClawProngGeometry(cx, cz);
-              disposableGeos.push(pGeo);
-              const prongMesh = new THREE.Mesh(pGeo, whiteMetalMat);
-              prongMesh.position.set(0, 0.12, 0);
-              prongMesh.castShadow = true;
-              headGroup.add(prongMesh);
-            });
-
-            const diamondGeo = buildEmeraldCutStoneGeometry(1.38, 0.92, 0.44);
-            disposableGeos.push(diamondGeo);
-            const diamondMat = new THREE.MeshPhysicalMaterial({
-              color: 0xffffff,
-              map: stepFacetTex,
-              bumpMap: stepFacetTex,
-              bumpScale: 0.015,
-              metalness: 0.04,
-              roughness: 0.03,
-              transmission: 0.84,
-              transparent: true,
-              opacity: 0.97,
-              ior: 2.417,
-              thickness: 0.9,
-              reflectivity: 1.0,
-              clearcoat: 1.0,
-              clearcoatRoughness: 0.02,
-              envMapIntensity: 2.1,
-            });
-            disposableMats.push(diamondMat);
-
-            const diamondMesh = new THREE.Mesh(diamondGeo, diamondMat);
-            diamondMesh.position.set(0, 0.27, 0);
-            diamondMesh.castShadow = true;
-            headGroup.add(diamondMesh);
-
-            const edgeGeo = new THREE.EdgesGeometry(diamondGeo, 18);
-            disposableGeos.push(edgeGeo);
-            const edgeMat = new THREE.LineBasicMaterial({
-              color: 0xffffff,
-              transparent: true,
-              opacity: 0.78,
-            });
-            disposableMats.push(edgeMat);
-            const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
-            edgeLines.position.set(0, 0.27, 0);
-            headGroup.add(edgeLines);
-
-            const stageGeo = new THREE.CircleGeometry(6.5, 64);
-            disposableGeos.push(stageGeo);
-            const stageMat = new THREE.MeshStandardMaterial({
-              color: 0xf0f3f7,
-              roughness: 0.9,
-              metalness: 0.02,
-            });
-            disposableMats.push(stageMat);
-            const stageMesh = new THREE.Mesh(stageGeo, stageMat);
-            stageMesh.rotation.x = -Math.PI / 2;
-            stageMesh.position.y = -1.16;
-            stageMesh.receiveShadow = true;
-            scene.add(stageMesh);
-
-            const handleResize = () => {
-              if (!container || !renderer || !camera) return;
-              const w = Math.max(320, container.clientWidth || 800);
-              const h = Math.max(320, container.clientHeight || 540);
-              camera.aspect = w / h;
-              camera.updateProjectionMatrix();
-              renderer.setSize(w, h);
-            };
-
-            resizeObserver = new ResizeObserver(handleResize);
-            resizeObserver.observe(container);
-
-            const domEl = renderer.domElement;
-
-            const onPointerDown = (e) => {
-              orbitRef.current.isDragging = true;
-              orbitRef.current.prevX = e.clientX;
-              orbitRef.current.prevY = e.clientY;
-              orbitRef.current.desiredSpherical = null;
-              orbitRef.current.desiredTarget = null;
-              orbitRef.current.spinRemaining = 0;
-            };
-
-            const onPointerMove = (e) => {
-              if (!orbitRef.current.isDragging) return;
-              const dx = e.clientX - orbitRef.current.prevX;
-              const dy = e.clientY - orbitRef.current.prevY;
-              orbitRef.current.prevX = e.clientX;
-              orbitRef.current.prevY = e.clientY;
-
-              const sph = orbitRef.current.spherical;
-              sph.theta -= dx * 0.0075;
-              sph.phi = THREE.MathUtils.clamp(
-                sph.phi - dy * 0.0075,
-                0.14,
-                Math.PI - 0.14
-              );
-            };
-
-            const onPointerUp = () => {
-              orbitRef.current.isDragging = false;
-            };
-
-            const onWheel = (e) => {
-              e.preventDefault();
-              const factor = e.deltaY > 0 ? 1.08 : 0.92;
-              const sph = orbitRef.current.desiredSpherical || orbitRef.current.spherical;
-              sph.radius = THREE.MathUtils.clamp(
-                sph.radius * factor,
-                MIN_ZOOM_RADIUS,
-                MAX_ZOOM_RADIUS
-              );
-            };
-
-            const onTouchStart = (e) => {
-              if (e.touches.length === 2) {
-                orbitRef.current.pinchDistance = getTouchDistance(e.touches);
-              }
-            };
-
-            const onTouchMove = (e) => {
-              if (e.touches.length === 2 && orbitRef.current.pinchDistance) {
-                const dist = getTouchDistance(e.touches);
-                if (dist) {
-                  const scale = orbitRef.current.pinchDistance / dist;
-                  orbitRef.current.pinchDistance = dist;
-                  const sph =
-                    orbitRef.current.desiredSpherical || orbitRef.current.spherical;
-                  sph.radius = THREE.MathUtils.clamp(
-                    sph.radius * scale,
-                    MIN_ZOOM_RADIUS,
-                    MAX_ZOOM_RADIUS
-                  );
-                }
-              }
-            };
-
-            const onTouchEnd = () => {
-              orbitRef.current.pinchDistance = null;
-            };
-
-            domEl.addEventListener('pointerdown', onPointerDown);
-            window.addEventListener('pointermove', onPointerMove);
-            window.addEventListener('pointerup', onPointerUp);
-            domEl.addEventListener('wheel', onWheel, { passive: false });
-            domEl.addEventListener('touchstart', onTouchStart, { passive: true });
-            domEl.addEventListener('touchmove', onTouchMove, { passive: true });
-            domEl.addEventListener('touchend', onTouchEnd);
-
-            const offsetVec = new THREE.Vector3();
-
-            const animate = () => {
-              animationFrameId = requestAnimationFrame(animate);
-              const state = orbitRef.current;
-
-              if (state.desiredSpherical) {
-                state.spherical.radius = THREE.MathUtils.lerp(
-                  state.spherical.radius,
-                  state.desiredSpherical.radius,
-                  0.12
-                );
-                state.spherical.phi = THREE.MathUtils.lerp(
-                  state.spherical.phi,
-                  state.desiredSpherical.phi,
-                  0.12
-                );
-
-                let deltaTheta = state.desiredSpherical.theta - state.spherical.theta;
-                deltaTheta = Math.atan2(Math.sin(deltaTheta), Math.cos(deltaTheta));
-                if (Math.abs(state.spinRemaining) > 0.001) {
-                  const step = state.spinRemaining * 0.14;
-                  state.spherical.theta += step;
-                  state.spinRemaining -= step;
-                } else {
-                  state.spherical.theta += deltaTheta * 0.12;
-                }
-              }
-
-              if (state.desiredTarget) {
-                state.target.lerp(state.desiredTarget, 0.12);
-              }
-
-              offsetVec.setFromSpherical(state.spherical);
-              camera.position.copy(state.target).add(offsetVec);
-              camera.lookAt(state.target);
-
-              const pct = Math.round((DEFAULT_RADIUS / state.spherical.radius) * 100);
-              if (pct !== lastReportedZoom) {
-                lastReportedZoom = pct;
-                setZoomPercent(pct);
-              }
-
-              renderer.render(scene, camera);
-            };
-
-            animate();
-
-            return () => {
-              if (animationFrameId) cancelAnimationFrame(animationFrameId);
-              resizeObserver?.disconnect();
-              domEl.removeEventListener('pointerdown', onPointerDown);
-              window.removeEventListener('pointermove', onPointerMove);
-              window.removeEventListener('pointerup', onPointerUp);
-              domEl.removeEventListener('wheel', onWheel);
-              domEl.removeEventListener('touchstart', onTouchStart);
-              domEl.removeEventListener('touchmove', onTouchMove);
-              domEl.removeEventListener('touchend', onTouchEnd);
-              if (contextLostHandler) {
-                domEl.removeEventListener('webglcontextlost', contextLostHandler);
-              }
-              stepFacetTex?.dispose();
-              envTex?.dispose();
-              disposableGeos.forEach((g) => g.dispose());
-              disposableMats.forEach((m) => m.dispose());
-              renderer.dispose();
-            };
-          } catch (err) {
-            setWebglError(
-              err instanceof Error ? err.message : 'Failed to initialize 3D WebGL scene.'
-            );
-          }
-        }, [bandGeometry, crossSectionCapGeometries]);
-
-        const dShapeLabel =
-          dArcRatio <= 0.5
-            ? 'Low D'
-            : dArcRatio >= 0.88
-              ? 'Full D'
-              : 'Classic D';
-
-        return (
-          <div
-            ref={stageWrapperRef}
-            className="relative flex h-full w-full flex-col bg-[#F5F5F3] text-stone-900 select-none"
-          >
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-2">
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
-                <h1 className="text-xs sm:text-sm font-semibold tracking-tight text-stone-900">
-                  East-West Emerald Solitaire — 3D Band CAD Visualizer
-                </h1>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1">
-                {Object.entries(CAMERA_PRESETS).map(([key, preset]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => handleSelectView(key)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                      activeView === key && !crossSectionCut
-                        ? 'bg-stone-900 text-white'
-                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectView('cross-section')}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                    crossSectionCut
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                  }`}
-                >
-                  Cross-Section
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowProfileControls((prev) => !prev)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                    showProfileControls
-                      ? 'bg-stone-900 text-white'
-                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                  }`}
-                >
-                  D-Shape
-                </button>
-              </div>
-            </header>
-
-            <main className="relative flex-1 overflow-hidden">
-              {webglError ? (
-                <div className="flex h-full items-center justify-center p-6">
-                  <div className="max-w-md rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
-                    <p className="mt-1 text-sm font-medium text-stone-900">
-                      3D View Unavailable
-                    </p>
-                    <p className="mt-1 text-xs text-stone-600">{webglError}</p>
-                  </div>
-                </div>
-              ) : (
-                <div ref={containerRef} className="h-full w-full" />
-              )}
-
-              {showProfileControls && (
-                <div className="absolute top-3 left-3 z-20 w-64 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-stone-900">
-                      2.2mm D-Shape • Flat Inside
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDArcRatio(0.72)}
-                      className="text-[11px] font-medium text-amber-700 hover:text-amber-800 cursor-pointer"
-                    >
-                      Reset
-                    </button>
-                  </div>
-
-                  <DShapeCrossSectionDiagram
-                    widthMm={shoulderWidthMm}
-                    thicknessMm={bandThicknessMm}
-                    dArcRatio={dArcRatio}
-                  />
-
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <label htmlFor="d-arc-slider" className="font-medium text-stone-700">
-                        D-Arc ({dShapeLabel})
-                      </label>
-                      <span className="font-mono text-stone-500">
-                        {Math.round(dArcRatio * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      id="d-arc-slider"
-                      type="range"
-                      min="0.35"
-                      max="1.0"
-                      step="0.01"
-                      value={dArcRatio}
-                      onChange={(e) => setDArcRatio(parseFloat(e.target.value))}
-                      className="mt-1 w-full accent-amber-600 cursor-pointer"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="absolute right-3 bottom-3 z-20 flex items-center gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => applyZoomStep(0.85)}
-                  aria-label="Zoom in"
-                  className="rounded-lg px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 cursor-pointer"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetZoom}
-                  className="px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 rounded-lg cursor-pointer"
-                >
-                  {zoomPercent}%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyZoomStep(1.18)}
-                  aria-label="Zoom out"
-                  className="rounded-lg px-2 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 cursor-pointer"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  onClick={handleFullscreen}
-                  aria-label="Toggle fullscreen"
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 cursor-pointer"
-                >
-                  Full
-                </button>
-              </div>
-            </main>
-          </div>
-        );
-      }
-
-      const root = ReactDOM.createRoot(document.getElementById('root'));
-      root.render(
-        <VisualizerErrorBoundary>
-          <RingVisualizerContent />
-        </VisualizerErrorBoundary>
+        }
+
+        if (state.desiredTarget) {
+          state.target.lerp(state.desiredTarget, 0.12);
+        }
+
+        offsetVec.setFromSpherical(state.spherical);
+        camera.position.copy(state.target).add(offsetVec);
+        camera.lookAt(state.target);
+
+        const pct = Math.round((DEFAULT_RADIUS / state.spherical.radius) * 100);
+        if (pct !== lastReportedZoom) {
+          lastReportedZoom = pct;
+          setZoomPercent(pct);
+        }
+
+        updateMeasurementOverlays();
+        renderer.render(scene, camera);
+      };
+
+      animate();
+
+      return () => {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        resizeObserver?.disconnect();
+        domEl.removeEventListener('pointerdown', onPointerDown);
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        domEl.removeEventListener('wheel', onWheel);
+        domEl.removeEventListener('touchstart', onTouchStart);
+        domEl.removeEventListener('touchmove', onTouchMove);
+        domEl.removeEventListener('touchend', onTouchEnd);
+        if (contextLostHandler) {
+          domEl.removeEventListener('webglcontextlost', contextLostHandler);
+        }
+        stepFacetTex?.dispose();
+        envTex?.dispose();
+        disposableGeos.forEach((g) => g.dispose());
+        disposableMats.forEach((m) => m.dispose());
+        renderer.dispose();
+      };
+    } catch (err) {
+      setWebglError(
+        err instanceof Error ? err.message : 'Failed to initialize 3D WebGL scene.'
       );
-    </script>
-  </body>
-</html>
+    }
+  }, [bandGeometry, crossSectionCapGeometries, ringAnchorPoints]);
+
+  return (
+    <div
+      ref={stageWrapperRef}
+      className="relative flex min-h-screen w-full flex-col bg-[#F5F5F3] text-stone-900 select-none"
+    >
+      {/* Top Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-3 backdrop-blur-xs">
+        <div className="flex items-center gap-2.5">
+          <Sparkles className="h-4 w-4 text-amber-600" />
+          <h1 className="text-sm font-semibold tracking-tight text-stone-900">
+            East-West Emerald Solitaire — 3D Band CAD Visualizer
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {Object.entries(CAMERA_PRESETS).map(([key, preset]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleSelectView(key)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                activeView === key && !crossSectionCut
+                  ? 'bg-stone-900 text-white'
+                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              {preset.label}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => handleSelectView('cross-section')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+              crossSectionCut
+                ? 'bg-amber-600 text-white'
+                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+            }`}
+          >
+            <Scissors className="h-3.5 w-3.5" />
+            Cross-Section
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAddMeasurements((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+              addMeasurements
+                ? 'bg-stone-900 text-white'
+                : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+            }`}
+          >
+            <Ruler className="h-3.5 w-3.5" />
+            Specs
+          </button>
+        </div>
+      </header>
+
+      {/* 3D Canvas Stage */}
+      <main className="relative flex-1 overflow-hidden">
+        {webglError ? (
+          <div className="flex h-full min-h-[420px] items-center justify-center p-6">
+            <div className="max-w-md rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-xs">
+              <Compass className="mx-auto h-6 w-6 text-amber-600" />
+              <p className="mt-2 text-sm font-medium text-stone-900">
+                3D View Unavailable
+              </p>
+              <p className="mt-1 text-xs text-stone-600">{webglError}</p>
+            </div>
+          </div>
+        ) : (
+          <div ref={containerRef} className="h-full min-h-[480px] w-full" />
+        )}
+
+        {/* Measurement Callouts */}
+        <div
+          ref={(el) => {
+            markerNodesRef.current.shoulder = el;
+          }}
+          style={{ display: 'none' }}
+          className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+        >
+          Shoulder: {shoulderWidthMm.toFixed(1)}mm
+        </div>
+        <div
+          ref={(el) => {
+            markerNodesRef.current.taper = el;
+          }}
+          style={{ display: 'none' }}
+          className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+        >
+          Taper @ 75% → {bottomWidthMm.toFixed(1)}mm
+        </div>
+        <div
+          ref={(el) => {
+            markerNodesRef.current.inner = el;
+          }}
+          style={{ display: 'none' }}
+          className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+        >
+          Flat Comfort Wall
+        </div>
+        <div
+          ref={(el) => {
+            markerNodesRef.current.dome = el;
+          }}
+          style={{ display: 'none' }}
+          className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
+        >
+          Dome: {bandThicknessMm.toFixed(2)}mm
+        </div>
+
+        {/* Zoom & Fullscreen Controls */}
+        <div className="absolute right-4 bottom-4 z-20 flex items-center gap-1 rounded-xl border border-stone-200 bg-white/95 p-1.5 shadow-xs backdrop-blur-xs">
+          <button
+            type="button"
+            onClick={() => applyZoomStep(0.85)}
+            aria-label="Zoom in"
+            className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleResetZoom}
+            className="px-2 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100 rounded-lg cursor-pointer"
+          >
+            {zoomPercent}%
+          </button>
+          <button
+            type="button"
+            onClick={() => applyZoomStep(1.18)}
+            aria-label="Zoom out"
+            className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleFullscreen}
+            aria-label="Toggle fullscreen"
+            className="rounded-lg p-1.5 text-stone-700 hover:bg-stone-100 cursor-pointer"
+          >
+            <Maximize2 className="h-4 w-4" />
+          </button>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default function RingVisualizer() {
+  return (
+    <VisualizerErrorBoundary>
+      <RingVisualizerContent />
+    </VisualizerErrorBoundary>
+  );
+}
