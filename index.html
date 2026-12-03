@@ -42,6 +42,7 @@
         Scissors,
         Sparkles,
         Compass,
+        SlidersHorizontal,
         ZoomIn,
         ZoomOut,
         Maximize2,
@@ -169,12 +170,13 @@
       function buildTrueDomedBandShape(widthMm, thicknessMm, domeArchScale = 1.02) {
         const halfW = Math.max(0.45, widthMm / 2);
         const h = Math.max(0.55, thicknessMm);
-        const arch = Math.min(1.2, Math.max(0.65, domeArchScale));
+        const arch = Math.min(1.35, Math.max(0.15, domeArchScale));
         const ease = Math.min(0.085, halfW * 0.075, h * 0.065);
 
-        const domePeakY = h * (0.95 + 0.14 * arch);
-        const controlBulgeX = halfW * (1.02 + 0.05 * arch);
-        const controlArchY = domePeakY * 0.96;
+        // Flat inner wall stays at y = 0; dome arch scales smoothly from flatter to fuller
+        const domePeakY = h * (0.62 + 0.47 * arch);
+        const controlBulgeX = halfW * (0.98 + 0.09 * arch);
+        const controlArchY = domePeakY * (0.86 + 0.1 * arch);
 
         const shape = new THREE.Shape();
         shape.moveTo(-halfW + ease, 0);
@@ -182,7 +184,7 @@
         shape.quadraticCurveTo(halfW, 0, halfW, ease * 1.15);
         shape.bezierCurveTo(
           controlBulgeX,
-          h * 0.5,
+          h * (0.35 + 0.15 * arch),
           halfW * 0.58,
           controlArchY,
           0,
@@ -192,7 +194,7 @@
           -halfW * 0.58,
           controlArchY,
           -controlBulgeX,
-          h * 0.5,
+          h * (0.35 + 0.15 * arch),
           -halfW,
           ease * 1.15
         );
@@ -222,7 +224,7 @@
       function buildTaperedDomedBandGeometry({
         innerRadiusMm = 8.45,
         shoulderWidthMm = 2.2,
-        bottomWidthMm = 1.9,
+        bottomWidthMm = 2.2,
         taperStartFraction = 0.75,
         thicknessMm = 1.36,
         domeArchScale = 1.02,
@@ -548,11 +550,12 @@
         });
 
         const shoulderWidthMm = 2.2;
-        const bottomWidthMm = 1.9;
+        const bottomWidthMm = 2.2;
         const taperStartFraction = 0.75;
         const bandThicknessMm = 1.36;
-        const domeArchScale = 1.02;
 
+        const [domeArchScale, setDomeArchScale] = useState(1.02);
+        const [showProfileControls, setShowProfileControls] = useState(true);
         const [activeView, setActiveView] = useState('3/4');
         const [crossSectionCut, setCrossSectionCut] = useState(false);
         const [zoomPercent, setZoomPercent] = useState(100);
@@ -1144,6 +1147,13 @@
           }
         }, [bandGeometry, crossSectionCapGeometries]);
 
+        const domeLabel =
+          domeArchScale <= 0.45
+            ? 'Flatter'
+            : domeArchScale >= 1.15
+              ? 'High Dome'
+              : 'Balanced D';
+
         return (
           <div
             ref={stageWrapperRef}
@@ -1186,6 +1196,19 @@
                   <Scissors className="h-3.5 w-3.5" />
                   Cross-Section
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowProfileControls((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
+                    showProfileControls
+                      ? 'bg-stone-900 text-white'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  Dome
+                </button>
               </div>
             </header>
 
@@ -1202,6 +1225,44 @@
                 </div>
               ) : (
                 <div ref={containerRef} className="h-full w-full" />
+              )}
+
+              {showProfileControls && (
+                <div className="absolute top-3 left-3 z-20 w-64 rounded-2xl border border-stone-200 bg-white/95 p-3.5 shadow-sm backdrop-blur-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-stone-900">
+                      2.2mm Band • Flat Inside
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDomeArchScale(1.02)}
+                      className="text-[11px] font-medium text-amber-700 hover:text-amber-800 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <label htmlFor="dome-slider" className="font-medium text-stone-700">
+                        Dome Arch ({domeLabel})
+                      </label>
+                      <span className="font-mono text-stone-500">
+                        {domeArchScale.toFixed(2)}x
+                      </span>
+                    </div>
+                    <input
+                      id="dome-slider"
+                      type="range"
+                      min="0.15"
+                      max="1.35"
+                      step="0.01"
+                      value={domeArchScale}
+                      onChange={(e) => setDomeArchScale(parseFloat(e.target.value))}
+                      className="mt-1 w-full accent-amber-600 cursor-pointer"
+                    />
+                  </div>
+                </div>
               )}
 
               <div className="absolute right-3 bottom-3 z-20 flex items-center gap-1 rounded-xl border border-stone-200 bg-white/95 p-1 shadow-xs backdrop-blur-xs">
