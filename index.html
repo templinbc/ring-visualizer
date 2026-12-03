@@ -42,7 +42,6 @@
         Scissors,
         Sparkles,
         Compass,
-        Ruler,
         ZoomIn,
         ZoomOut,
         Maximize2,
@@ -218,49 +217,6 @@
         );
         const smoothT = rawT * rawT * (3 - 2 * rawT);
         return THREE.MathUtils.lerp(shoulderWidthMm, bottomWidthMm, smoothT);
-      }
-
-      function sampleBandPoint3D({
-        uFrac,
-        vFrac = 0.5,
-        innerRadiusMm = 8.45,
-        shoulderWidthMm = 2.2,
-        bottomWidthMm = 1.9,
-        taperStartFraction = 0.75,
-        thicknessMm = 1.36,
-        domeArchScale = 1.02,
-      }) {
-        const scale = 0.1;
-        const rCenter = innerRadiusMm * scale;
-        const theta = uFrac * Math.PI * 2;
-        const distFromTop =
-          Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) / Math.PI;
-
-        const currentWidth = getBandWidthAtFraction(
-          distFromTop,
-          shoulderWidthMm,
-          bottomWidthMm,
-          taperStartFraction
-        );
-
-        const profileShape = buildTrueDomedBandShape(
-          currentWidth,
-          thicknessMm,
-          domeArchScale
-        );
-        const pts = profileShape.getSpacedPoints(56);
-        const idx = Math.min(
-          pts.length - 1,
-          Math.max(0, Math.round(vFrac * (pts.length - 1)))
-        );
-        const p = pts[idx];
-
-        const radiusAtPoint = rCenter + p.y * scale;
-        return new THREE.Vector3(
-          radiusAtPoint * Math.sin(theta),
-          radiusAtPoint * Math.cos(theta),
-          p.x * scale
-        );
       }
 
       function buildTaperedDomedBandGeometry({
@@ -578,7 +534,6 @@
         const cameraRef = useRef(null);
         const envTexRef = useRef(null);
         const cutCapGroupRef = useRef(null);
-        const markerNodesRef = useRef({});
 
         const orbitRef = useRef({
           isDragging: false,
@@ -600,38 +555,17 @@
 
         const [activeView, setActiveView] = useState('3/4');
         const [crossSectionCut, setCrossSectionCut] = useState(false);
-        const [addMeasurements, setAddMeasurements] = useState(false);
         const [zoomPercent, setZoomPercent] = useState(100);
         const [webglError, setWebglError] = useState(null);
 
         const crossSectionCutRef = useRef(false);
-        const addMeasurementsRef = useRef(false);
         crossSectionCutRef.current = crossSectionCut;
-        addMeasurementsRef.current = addMeasurements;
 
         const syncZoomIndicator = useCallback((radius) => {
           const clamped = THREE.MathUtils.clamp(radius, MIN_ZOOM_RADIUS, MAX_ZOOM_RADIUS);
           const pct = Math.round((DEFAULT_RADIUS / clamped) * 100);
           setZoomPercent(pct);
         }, []);
-
-        const ringAnchorPoints = useMemo(() => {
-          const bandSpec = {
-            innerRadiusMm: 8.45,
-            shoulderWidthMm,
-            bottomWidthMm,
-            taperStartFraction,
-            thicknessMm: bandThicknessMm,
-            domeArchScale,
-          };
-
-          return {
-            shoulderAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.14, vFrac: 0.5 }),
-            taperAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.86, vFrac: 0.5 }),
-            flatInnerAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.0 }),
-            domeOuterAnchor: sampleBandPoint3D({ ...bandSpec, uFrac: 0.502, vFrac: 0.5 }),
-          };
-        }, [shoulderWidthMm, bottomWidthMm, taperStartFraction, bandThicknessMm, domeArchScale]);
 
         const bandGeometry = useMemo(() => {
           try {
@@ -1136,36 +1070,7 @@
             domEl.addEventListener('touchmove', onTouchMove, { passive: true });
             domEl.addEventListener('touchend', onTouchEnd);
 
-            const projectedVec = new THREE.Vector3();
             const offsetVec = new THREE.Vector3();
-
-            const updateMeasurementOverlays = () => {
-              const show = addMeasurementsRef.current;
-              const w = domEl.clientWidth || width;
-              const h = domEl.clientHeight || height;
-
-              const anchors = [
-                { key: 'shoulder', pt: ringAnchorPoints.shoulderAnchor },
-                { key: 'taper', pt: ringAnchorPoints.taperAnchor },
-                { key: 'inner', pt: ringAnchorPoints.flatInnerAnchor },
-                { key: 'dome', pt: ringAnchorPoints.domeOuterAnchor },
-              ];
-
-              anchors.forEach(({ key, pt }) => {
-                const el = markerNodesRef.current[key];
-                if (!el) return;
-                if (!show) {
-                  el.style.display = 'none';
-                  return;
-                }
-                projectedVec.copy(pt).project(camera);
-                const x = (projectedVec.x * 0.5 + 0.5) * w;
-                const y = (-projectedVec.y * 0.5 + 0.5) * h;
-                const visible = projectedVec.z < 1;
-                el.style.display = visible ? 'flex' : 'none';
-                el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-              });
-            };
 
             const animate = () => {
               animationFrameId = requestAnimationFrame(animate);
@@ -1208,7 +1113,6 @@
                 setZoomPercent(pct);
               }
 
-              updateMeasurementOverlays();
               renderer.render(scene, camera);
             };
 
@@ -1238,7 +1142,7 @@
               err instanceof Error ? err.message : 'Failed to initialize 3D WebGL scene.'
             );
           }
-        }, [bandGeometry, crossSectionCapGeometries, ringAnchorPoints]);
+        }, [bandGeometry, crossSectionCapGeometries]);
 
         return (
           <div
@@ -1282,19 +1186,6 @@
                   <Scissors className="h-3.5 w-3.5" />
                   Cross-Section
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAddMeasurements((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition cursor-pointer ${
-                    addMeasurements
-                      ? 'bg-stone-900 text-white'
-                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                  }`}
-                >
-                  <Ruler className="h-3.5 w-3.5" />
-                  Specs
-                </button>
               </div>
             </header>
 
@@ -1312,43 +1203,6 @@
               ) : (
                 <div ref={containerRef} className="h-full w-full" />
               )}
-
-              <div
-                ref={(el) => {
-                  markerNodesRef.current.shoulder = el;
-                }}
-                style={{ display: 'none' }}
-                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
-              >
-                Shoulder: {shoulderWidthMm.toFixed(1)}mm
-              </div>
-              <div
-                ref={(el) => {
-                  markerNodesRef.current.taper = el;
-                }}
-                style={{ display: 'none' }}
-                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
-              >
-                Taper @ 75% → {bottomWidthMm.toFixed(1)}mm
-              </div>
-              <div
-                ref={(el) => {
-                  markerNodesRef.current.inner = el;
-                }}
-                style={{ display: 'none' }}
-                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
-              >
-                Flat Comfort Wall
-              </div>
-              <div
-                ref={(el) => {
-                  markerNodesRef.current.dome = el;
-                }}
-                style={{ display: 'none' }}
-                className="pointer-events-none absolute top-0 left-0 z-10 -translate-x-1/2 -translate-y-1/2 items-center rounded-full border border-stone-300 bg-white/95 px-2 py-0.5 text-[11px] font-medium text-stone-800 shadow-xs"
-              >
-                Dome: {bandThicknessMm.toFixed(2)}mm
-              </div>
 
               <div className="absolute right-3 bottom-3 z-20 flex items-center gap-1 rounded-xl border border-stone-200 bg-white/95 p-1 shadow-xs backdrop-blur-xs">
                 <button
