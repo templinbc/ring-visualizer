@@ -194,12 +194,10 @@
 
         const shape = new THREE.Shape();
 
-        // Generous corner rounding on the sides so they don't look boxy
         const easeX = Math.min(0.18, halfW * 0.17);
         const easeY = Math.min(0.16, h * 0.22);
         const domePeakY = h * (0.88 + 0.12 * arch);
 
-        // Low shoulder height + wide crown spread creates a flatter, gentle arc
         const shoulderPullX = halfW * 0.92;
         const shoulderHeightY = domePeakY * 0.58;
         const crownSpreadX = halfW * 0.62;
@@ -253,7 +251,7 @@
         shoulderWidthMm = 2.2,
         bottomWidthMm = 1.9,
         taperStartFraction = 0.75,
-        thicknessMm = 1.36,
+        thicknessMm = 1.85,
         domeArchScale = 0.72,
         profileType = 'low-dome',
         radialSegments = 200,
@@ -599,7 +597,7 @@
         const shoulderWidthMm = 2.2;
         const bottomWidthMm = 1.9;
         const taperStartFraction = 0.75;
-        const bandThicknessMm = 1.36;
+        const bandThicknessMm = 1.85;
         const domeArchScale = 0.72;
         const bandProfile = 'low-dome';
 
@@ -1299,7 +1297,7 @@
                       East-West Emerald-Cut Ring Visualizer
                     </h1>
                     <p className="text-[11px] text-stone-500">
-                      2.2 mm to 1.9 mm low-dome yellow gold shank &middot; 1.38 &times; 0.92 step-cut stone
+                      2.2 mm to 1.9 mm low-dome yellow gold shank (1.85 mm thickness) &middot; 1.38 &times; 0.92 step-cut stone
                     </p>
                   </div>
                 </div>
